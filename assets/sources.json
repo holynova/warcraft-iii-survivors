@@ -1,0 +1,205 @@
+{
+  "abomination.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/abomination.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "alliance.webp": {
+    "source": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf",
+    "processing": "PDF 第 8 页内嵌原画转码"
+  },
+  "ancient.webp": {
+    "source": "https://classic.battle.net/war3/images/nightelf/buildings/ancientprotector.gif",
+    "processing": "去背、裁切"
+  },
+  "arthas.webp": {
+    "source": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf",
+    "processing": "PDF 第 2 页内嵌原画转码"
+  },
+  "autumn-tree.webp": {
+    "source": "https://classic.battle.net/war3/images/human/screens/ss002.jpg",
+    "processing": "沿树冠轮廓裁取原版场景中的树木"
+  },
+  "blizzard.webp": {
+    "source": "https://classic.battle.net/war3/images/human/spells/blizzard.gif",
+    "processing": "首帧转码"
+  },
+  "brilliance.webp": {
+    "source": "https://classic.battle.net/war3/images/human/spells/brilliance.gif",
+    "processing": "首帧转码"
+  },
+  "chainlightning.webp": {
+    "source": "https://classic.battle.net/war3/images/orc/spells/chainlightning.gif",
+    "processing": "首帧转码"
+  },
+  "classic-spells.webp": {
+    "source": "https://github.com/WarRaft/War3.mpq/tree/842b1f155a4a0869783ac4bfc551b588ff9e8368/extract",
+    "processing": "按原版技能配置读取 MDX、BLP 与动画序列，固定视角渲染为透明帧图。闪电链的电弧使用 LightningData.slk 的 CLPB 和 CLSB 贴图。",
+    "modelPaths": "../tools/spell-art/models.json"
+  },
+  "cryptfiend.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/cryptfiend.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "deathknight-icon.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/portraits/deathknight.gif",
+    "processing": "首帧转码"
+  },
+  "deathknight.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/deathknight.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "devotion.webp": {
+    "source": "https://classic.battle.net/war3/images/human/spells/devotion.gif",
+    "processing": "首帧转码"
+  },
+  "divineshield.webp": {
+    "source": "https://classic.battle.net/war3/images/human/spells/divineshield.gif",
+    "processing": "首帧转码"
+  },
+  "dreadlord-icon.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/portraits/dreadlord.gif",
+    "processing": "首帧转码"
+  },
+  "dreadlord.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/dreadlord.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "earthquake.webp": {
+    "source": "https://classic.battle.net/war3/images/orc/spells/earthquake.gif",
+    "processing": "首帧转码"
+  },
+  "farm.webp": {
+    "source": "https://classic.battle.net/war3/images/human/buildings/farm.jpg",
+    "processing": "去背、裁切"
+  },
+  "farseer-icon.webp": {
+    "source": "https://classic.battle.net/war3/images/orc/units/portraits/farseer.gif",
+    "processing": "首帧转码"
+  },
+  "farseer.webp": {
+    "source": "https://classic.battle.net/war3/images/orc/units/animations/farseer.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "feralspirit.webp": {
+    "source": "https://classic.battle.net/war3/images/orc/spells/feralspirit.gif",
+    "processing": "首帧转码"
+  },
+  "forest-tree.webp": {
+    "source": "https://classic.battle.net/war3/images/human/screens/ss003.jpg",
+    "processing": "沿轮廓裁取原版场景物件"
+  },
+  "fountain.webp": {
+    "source": "https://classic.battle.net/war3/images/neutral/buildings/fountainhealth.gif",
+    "processing": "去背、裁切"
+  },
+  "frost.webp": {
+    "source": "https://classic.battle.net/war3/images/human/screens/ss008.jpg",
+    "processing": "原版战场草地取样；重新绘制道路、地表地形和配色",
+    "detailSource": "https://classic.battle.net/war3/images/human/screens/ss003.jpg",
+    "terrainSample": "https://classic.battle.net/war3/images/human/screens/ss010.jpg"
+  },
+  "ghoul.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/ghoul.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "grove.webp": {
+    "source": "https://classic.battle.net/war3/images/human/screens/ss008.jpg",
+    "processing": "原版战场草地取样；重新绘制道路、地表地形和配色",
+    "detailSource": "https://classic.battle.net/war3/images/human/screens/ss003.jpg",
+    "terrainSample": "https://classic.battle.net/war3/images/human/screens/ss005.jpg"
+  },
+  "holybolt.webp": {
+    "source": "https://classic.battle.net/war3/images/human/spells/holybolt.gif",
+    "processing": "首帧转码"
+  },
+  "kalimdor.webp": {
+    "source": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf",
+    "processing": "PDF 第 37 页内嵌原画转码"
+  },
+  "lich-icon.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/portraits/lich.gif",
+    "processing": "首帧转码"
+  },
+  "lich.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/lich.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "lordaeron.webp": {
+    "source": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf",
+    "processing": "PDF 第 33 页内嵌原画转码"
+  },
+  "march.webp": {
+    "source": "https://classic.battle.net/war3/images/human/screens/ss008.jpg",
+    "processing": "原版战场草地取样；重新绘制道路、地表地形和配色",
+    "detailSource": "https://classic.battle.net/war3/images/human/screens/ss003.jpg",
+    "terrainSample": "https://classic.battle.net/war3/images/human/screens/ss008.jpg"
+  },
+  "necromancer.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/necromancer.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "northrend.webp": {
+    "source": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf",
+    "processing": "PDF 第 36 页内嵌原画转码"
+  },
+  "paladin-icon.webp": {
+    "source": "https://classic.battle.net/war3/images/human/units/portraits/paladin.gif",
+    "processing": "首帧转码"
+  },
+  "paladin.webp": {
+    "source": "https://classic.battle.net/war3/images/human/units/animations/paladin.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "priestess-icon.webp": {
+    "source": "https://classic.battle.net/war3/images/nightelf/units/portraits/priestess.gif",
+    "processing": "首帧转码"
+  },
+  "priestess.webp": {
+    "source": "https://classic.battle.net/war3/images/nightelf/units/animations/priestess.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "searingarrows.webp": {
+    "source": "https://classic.battle.net/war3/images/nightelf/spells/searingarrows.gif",
+    "processing": "首帧转码"
+  },
+  "sentinel.webp": {
+    "source": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf",
+    "processing": "PDF 第 24 页内嵌原画转码"
+  },
+  "skeleton.webp": {
+    "source": "https://classic.battle.net/war3/images/undead/units/animations/skeleton.gif",
+    "processing": "取样、黑底去背、排帧"
+  },
+  "snow-tree.webp": {
+    "source": "https://classic.battle.net/war3/images/human/screens/ss010.jpg",
+    "processing": "沿树冠轮廓裁取原版场景中的树木"
+  },
+  "starfall.webp": {
+    "source": "https://classic.battle.net/war3/images/nightelf/spells/starfall.gif",
+    "processing": "首帧转码"
+  },
+  "stone.webp": {
+    "source": "https://classic.battle.net/war3/images/human/screens/ss005.jpg",
+    "processing": "沿轮廓裁取原版场景物件"
+  },
+  "thrall.webp": {
+    "source": "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf",
+    "processing": "PDF 第 9 页内嵌原画转码"
+  },
+  "thunderclap.webp": {
+    "source": "https://classic.battle.net/war3/images/human/spells/thunderclap.gif",
+    "processing": "首帧转码"
+  },
+  "tower.webp": {
+    "source": "https://classic.battle.net/war3/images/human/buildings/guardtower.jpg",
+    "processing": "去背、裁切"
+  },
+  "trueshot.webp": {
+    "source": "https://classic.battle.net/war3/images/nightelf/spells/trueshot.gif",
+    "processing": "首帧转码"
+  },
+  "waygate.webp": {
+    "source": "https://classic.battle.net/war3/images/neutral/buildings/waygate.gif",
+    "processing": "去背、裁切"
+  }
+}

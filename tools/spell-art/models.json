@@ -1,0 +1,17 @@
+{
+  "revision": "842b1f155a4a0869783ac4bfc551b588ff9e8368",
+  "models": {
+    "holy": "Abilities/Spells/Human/HolyBolt/HolyBoltSpecialArt.mdx",
+    "chain": "Abilities/Weapons/Bolt/BoltImpact.mdx",
+    "lightning": "ReplaceableTextures/Weather/Lightning.blp",
+    "arrow": "Abilities/Weapons/SearingArrow/SearingArrowMissile.mdx",
+    "arrow-hit": "Abilities/Weapons/SearingArrow/SearingArrowMissile.mdx",
+    "storm": "Abilities/Spells/Human/Blizzard/BlizzardTarget.mdx",
+    "clap": "Abilities/Spells/Human/Thunderclap/ThunderclapCaster.mdx",
+    "stars": "Abilities/Spells/NightElf/Starfall/StarfallTarget.mdx",
+    "armor": "Abilities/Spells/Human/DevotionAura/DevotionAura.mdx",
+    "aura": "Abilities/Spells/Human/Brilliance/Brilliance.mdx",
+    "nova": "Abilities/Spells/Undead/FrostNova/FrostNovaTarget.mdx",
+    "swarm": "Abilities/Spells/Undead/CarrionSwarm/CarrionSwarmMissile.mdx"
+  }
+}
