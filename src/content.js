@@ -4,9 +4,9 @@ export const heroes = [
   {id:'priestess', name:'月之女祭司', en:'Priestess of the Moon', faction:'暗夜精灵', art:'sentinel', signature:'arrow', hp:95, speed:165, color:'#d3adff', role:'远程游击', description:'骑乘白虎射出穿透箭矢。边走边射，让追兵排成一线。'}
 ];
 export const missions = [
-  {id:'march', numeral:'I', name:'洛丹伦之围', en:'The Siege of Lordaeron', region:'洛丹伦', map:'lordaeron', boss:'lich', duration:180, pressure:1, faction:'东部王国', tagline:'亡灵天灾已越过城郊。借生命之泉补给，撑过三波攻势，击败巫妖。', color:'#e2b86f', pin:[51,28], units:['skeleton','ghoul','necromancer','abomination']},
-  {id:'grove', numeral:'II', name:'灰谷长夜', en:'Nightfall in Ashenvale', region:'灰谷', map:'kalimdor', boss:'dreadlord', duration:240, pressure:1.10, faction:'卡利姆多', tagline:'燃烧军团逼近古树。绕开地穴恶魔的围攻，在林地击败恐惧魔王。', color:'#94c3a4', pin:[38,36], units:['ghoul','cryptfiend','necromancer','abomination']},
-  {id:'frost', numeral:'III', name:'冰冠挽歌', en:'Requiem of Icecrown', region:'诺森德', map:'northrend', boss:'deathknight', duration:300, pressure:1.15, faction:'诺森德', tagline:'沿冻土向冰冠挺进。避开死亡骑士的冲锋，终结这场远征。', color:'#a0cbd5', pin:[44,26], units:['skeleton','cryptfiend','necromancer','abomination']}
+  {id:'march', numeral:'I', name:'洛丹伦之围', en:'The Siege of Lordaeron', region:'洛丹伦', map:'lordaeron', boss:'lich', duration:180, pressure:1.12, faction:'东部王国', tagline:'亡灵天灾已越过城郊。借生命之泉补给，撑过三波攻势，击败巫妖。', color:'#e2b86f', pin:[51,28], units:['skeleton','ghoul','necromancer','abomination']},
+  {id:'grove', numeral:'II', name:'灰谷长夜', en:'Nightfall in Ashenvale', region:'灰谷', map:'kalimdor', boss:'dreadlord', duration:240, pressure:1.20, faction:'卡利姆多', tagline:'燃烧军团逼近古树。绕开地穴恶魔的围攻，在林地击败恐惧魔王。', color:'#94c3a4', pin:[38,36], units:['ghoul','cryptfiend','necromancer','abomination']},
+  {id:'frost', numeral:'III', name:'冰冠挽歌', en:'Requiem of Icecrown', region:'诺森德', map:'northrend', boss:'deathknight', duration:300, pressure:1.28, faction:'诺森德', tagline:'沿冻土向冰冠挺进。避开死亡骑士的冲锋，终结这场远征。', color:'#a0cbd5', pin:[44,26], units:['skeleton','cryptfiend','necromancer','abomination']}
 ];
 export const beasts = {
   skeleton:{name:'骷髅战士',hp:20,speed:54,hit:8,size:50,radius:10,xp:2},

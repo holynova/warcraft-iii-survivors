@@ -83,9 +83,9 @@
     { id: "priestess", name: "\u6708\u4E4B\u5973\u796D\u53F8", en: "Priestess of the Moon", faction: "\u6697\u591C\u7CBE\u7075", art: "sentinel", signature: "arrow", hp: 95, speed: 165, color: "#d3adff", role: "\u8FDC\u7A0B\u6E38\u51FB", description: "\u9A91\u4E58\u767D\u864E\u5C04\u51FA\u7A7F\u900F\u7BAD\u77E2\u3002\u8FB9\u8D70\u8FB9\u5C04\uFF0C\u8BA9\u8FFD\u5175\u6392\u6210\u4E00\u7EBF\u3002" }
   ];
   var missions = [
-    { id: "march", numeral: "I", name: "\u6D1B\u4E39\u4F26\u4E4B\u56F4", en: "The Siege of Lordaeron", region: "\u6D1B\u4E39\u4F26", map: "lordaeron", boss: "lich", duration: 180, pressure: 1, faction: "\u4E1C\u90E8\u738B\u56FD", tagline: "\u4EA1\u7075\u5929\u707E\u5DF2\u8D8A\u8FC7\u57CE\u90CA\u3002\u501F\u751F\u547D\u4E4B\u6CC9\u8865\u7ED9\uFF0C\u6491\u8FC7\u4E09\u6CE2\u653B\u52BF\uFF0C\u51FB\u8D25\u5DEB\u5996\u3002", color: "#e2b86f", pin: [51, 28], units: ["skeleton", "ghoul", "necromancer", "abomination"] },
-    { id: "grove", numeral: "II", name: "\u7070\u8C37\u957F\u591C", en: "Nightfall in Ashenvale", region: "\u7070\u8C37", map: "kalimdor", boss: "dreadlord", duration: 240, pressure: 1.1, faction: "\u5361\u5229\u59C6\u591A", tagline: "\u71C3\u70E7\u519B\u56E2\u903C\u8FD1\u53E4\u6811\u3002\u7ED5\u5F00\u5730\u7A74\u6076\u9B54\u7684\u56F4\u653B\uFF0C\u5728\u6797\u5730\u51FB\u8D25\u6050\u60E7\u9B54\u738B\u3002", color: "#94c3a4", pin: [38, 36], units: ["ghoul", "cryptfiend", "necromancer", "abomination"] },
-    { id: "frost", numeral: "III", name: "\u51B0\u51A0\u633D\u6B4C", en: "Requiem of Icecrown", region: "\u8BFA\u68EE\u5FB7", map: "northrend", boss: "deathknight", duration: 300, pressure: 1.15, faction: "\u8BFA\u68EE\u5FB7", tagline: "\u6CBF\u51BB\u571F\u5411\u51B0\u51A0\u633A\u8FDB\u3002\u907F\u5F00\u6B7B\u4EA1\u9A91\u58EB\u7684\u51B2\u950B\uFF0C\u7EC8\u7ED3\u8FD9\u573A\u8FDC\u5F81\u3002", color: "#a0cbd5", pin: [44, 26], units: ["skeleton", "cryptfiend", "necromancer", "abomination"] }
+    { id: "march", numeral: "I", name: "\u6D1B\u4E39\u4F26\u4E4B\u56F4", en: "The Siege of Lordaeron", region: "\u6D1B\u4E39\u4F26", map: "lordaeron", boss: "lich", duration: 180, pressure: 1.12, faction: "\u4E1C\u90E8\u738B\u56FD", tagline: "\u4EA1\u7075\u5929\u707E\u5DF2\u8D8A\u8FC7\u57CE\u90CA\u3002\u501F\u751F\u547D\u4E4B\u6CC9\u8865\u7ED9\uFF0C\u6491\u8FC7\u4E09\u6CE2\u653B\u52BF\uFF0C\u51FB\u8D25\u5DEB\u5996\u3002", color: "#e2b86f", pin: [51, 28], units: ["skeleton", "ghoul", "necromancer", "abomination"] },
+    { id: "grove", numeral: "II", name: "\u7070\u8C37\u957F\u591C", en: "Nightfall in Ashenvale", region: "\u7070\u8C37", map: "kalimdor", boss: "dreadlord", duration: 240, pressure: 1.2, faction: "\u5361\u5229\u59C6\u591A", tagline: "\u71C3\u70E7\u519B\u56E2\u903C\u8FD1\u53E4\u6811\u3002\u7ED5\u5F00\u5730\u7A74\u6076\u9B54\u7684\u56F4\u653B\uFF0C\u5728\u6797\u5730\u51FB\u8D25\u6050\u60E7\u9B54\u738B\u3002", color: "#94c3a4", pin: [38, 36], units: ["ghoul", "cryptfiend", "necromancer", "abomination"] },
+    { id: "frost", numeral: "III", name: "\u51B0\u51A0\u633D\u6B4C", en: "Requiem of Icecrown", region: "\u8BFA\u68EE\u5FB7", map: "northrend", boss: "deathknight", duration: 300, pressure: 1.28, faction: "\u8BFA\u68EE\u5FB7", tagline: "\u6CBF\u51BB\u571F\u5411\u51B0\u51A0\u633A\u8FDB\u3002\u907F\u5F00\u6B7B\u4EA1\u9A91\u58EB\u7684\u51B2\u950B\uFF0C\u7EC8\u7ED3\u8FD9\u573A\u8FDC\u5F81\u3002", color: "#a0cbd5", pin: [44, 26], units: ["skeleton", "cryptfiend", "necromancer", "abomination"] }
   ];
   var beasts = {
     skeleton: { name: "\u9AB7\u9AC5\u6218\u58EB", hp: 20, speed: 54, hit: 8, size: 50, radius: 10, xp: 2 },
@@ -350,7 +350,7 @@
       this.bossEntered = false;
       this.phase = 0;
       this.sounds = /* @__PURE__ */ new Set();
-      for (let i = 0; i < 6; i++) this.spawn(mission2.units[0], 132 + i * 17, TAU * i / 6 + 0.38);
+      for (let i = 0; i < 8; i++) this.spawn(mission2.units[0], 132 + i * 17, TAU * i / 8 + 0.38);
     }
     get boss() {
       return this.enemies.find((e) => beasts[e.kind].boss && e.hp > 0);
@@ -363,7 +363,8 @@
       let dx = Math.cos(angle) * range, dy = Math.sin(angle) * range;
       if (p.x + dx < 35 || p.x + dx > world.w - 35) dx = -dx;
       if (p.y + dy < 40 || p.y + dy > world.h - 35) dy = -dy;
-      const hp = stat.hp * (stat.boss ? 1 : (0.95 + this.t / this.mission.duration * 0.43) * this.mission.pressure);
+      const progress = Math.min(1, this.t / this.mission.duration);
+      const hp = stat.hp * (stat.boss ? this.mission.pressure * 1.45 : (1.15 + progress * 0.65) * this.mission.pressure);
       const e = { kind, id: this.nextId++, x: p.x + dx, y: p.y + dy, hp, maxHp: hp, slow: 0, flash: 0, face: dx > 0 ? -1 : 1, cast: stat.boss ? 2.1 : 1.6 + this.random() * 2 };
       settle(e, stat.radius, this.props);
       this.enemies.push(e);
@@ -425,8 +426,8 @@
       if (this.mode !== "playing" || this.xp < this.need) return;
       this.xp -= this.need;
       this.level++;
-      this.need = Math.round(this.need * 1.13 + 2);
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 5);
+      this.need = Math.round(this.need * 1.2 + 2);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
       const pool = Object.keys(skills).filter((k) => (this.ranks[k] || 0) < MAX_RANK);
       if (!pool.length) return;
       for (let i = pool.length - 1; i > 0; i--) {
@@ -504,14 +505,14 @@
     planAttack(e) {
       this.hazards.push(...planHazards(e, this.player, beasts[e.kind].radius, this.props));
       if (beasts[e.kind].boss) this.sounds.add("windup");
-      e.cast = beasts[e.kind].boss ? 3.35 : 3.5;
+      e.cast = beasts[e.kind].boss ? 2.7 : 3.5;
     }
     release(h) {
       const e = this.enemies.find((v) => v.id === h.owner && v.hp > 0);
       if (!e) return;
       if (h.type === "frost") {
         this.effect("nova", h.x, h.y, { radius: h.r, color: "#98daff", life: 0.55 });
-        if (distance(this.player, h) <= h.r) this.hurtPlayer(25, e.kind, "\u971C\u51BB\u65B0\u661F");
+        if (distance(this.player, h) <= h.r) this.hurtPlayer(Math.round(32 * this.mission.pressure), e.kind, "\u971C\u51BB\u65B0\u661F");
       } else if (h.type === "charge") {
         e.charge = { remaining: h.r, angle: h.angle, speed: h.r / CHARGE_TIME, width: h.width };
         this.effect("ring", h.x, h.y, { radius: 38, color: "#f68e77" });
@@ -521,7 +522,7 @@
           y: h.y,
           dx: Math.cos(angle) * MISSILE_SPEED,
           dy: Math.sin(angle) * MISSILE_SPEED,
-          power: h.type === "fan" ? 22 : 10,
+          power: Math.round((h.type === "fan" ? 29 : 13) * this.mission.pressure),
           life: h.r / MISSILE_SPEED,
           width: h.width,
           kind: e.kind,
@@ -534,7 +535,7 @@
       if (this.mode !== "playing" || dt <= 0) return;
       dt = Math.min(dt, 0.05);
       this.t += dt;
-      const p = this.player;
+      const p = this.player, progress = Math.min(1, this.t / this.mission.duration);
       this.invincible = Math.max(0, this.invincible - dt);
       this.springIn = Math.max(0, this.springIn - dt);
       const length = Math.hypot(input2.x, input2.y);
@@ -547,9 +548,9 @@
         settle(p, HERO_RADIUS, this.props);
       }
       if (this.springIn === 0 && p.hp < p.maxHp && distance(p, spring) < 83) {
-        const heal = Math.min(32, p.maxHp - p.hp);
+        const heal = Math.min(24, p.maxHp - p.hp);
         p.hp += heal;
-        this.springIn = 20;
+        this.springIn = 28;
         this.effect("number", p.x, p.y - 40, { value: "+" + Math.round(heal), color: "#9ff5ac", life: 1.1 });
         this.sounds.add("heal");
       }
@@ -560,14 +561,13 @@
       }
       this.spawnIn -= dt;
       if (this.spawnIn <= 0) {
-        const progress = Math.min(1, this.t / this.mission.duration);
-        const cap = this.bossEntered ? 25 : 65;
-        const count = this.bossEntered ? 1 : 1 + Math.floor(progress * 3);
+        const cap = this.bossEntered ? 35 : 90;
+        const count = this.bossEntered ? 1 : 1 + Math.floor(progress * 4);
         for (let i = 0; i < count && this.enemies.length < cap; i++) {
           const upper = this.stage === 0 ? this.t < 10 ? 1 : 2 : this.stage === 1 ? 3 : 4;
           this.spawn(this.mission.units[Math.floor(this.random() * upper)]);
         }
-        this.spawnIn = this.bossEntered ? 2.2 : (1.04 - 0.35 * progress) / this.mission.pressure;
+        this.spawnIn = this.bossEntered ? 1.45 : (0.86 - 0.31 * progress) / this.mission.pressure;
       }
       for (const [key, rank] of Object.entries(this.ranks)) {
         if (key === "aura" || key === "armor") continue;
@@ -590,10 +590,10 @@
           e.x += Math.cos(c.angle) * step;
           e.y += Math.sin(c.angle) * step;
           c.remaining -= step;
-          if (distanceToSegment(p, from, e) <= c.width) this.hurtPlayer(28, e.kind, "\u6B7B\u4EA1\u51B2\u950B");
+          if (distanceToSegment(p, from, e) <= c.width) this.hurtPlayer(Math.round(36 * this.mission.pressure), e.kind, "\u6B7B\u4EA1\u51B2\u950B");
           if (c.remaining <= 0) e.charge = null;
         } else if (!busy) {
-          const stride = s.speed * (e.slow ? 0.52 : 1) * dt;
+          const stride = s.speed * (e.slow ? 0.52 : 1) * (1 + progress * 0.2) * dt;
           const approach = s.range && d < s.range ? d < s.range * 0.65 ? -0.55 : 0 : 1;
           advanceEnemy(e, dx / d * stride * approach, dy / d * stride * approach, s.radius, this.props);
           e.face = dx >= 0 ? 1 : -1;
@@ -616,7 +616,7 @@
         grid.get(cell).push(e);
         settle(e, s.radius, this.props);
         if (!busy && !charging && (s.boss || s.range) && distance(e, p) < (s.boss ? 260 : 230) && e.cast <= 0) this.planAttack(e);
-        if (!charging && distance(e, p) < s.radius + HERO_RADIUS) this.hurtPlayer(s.hit, e.kind, "\u8FD1\u8EAB\u653B\u51FB");
+        if (!charging && distance(e, p) < s.radius + HERO_RADIUS) this.hurtPlayer(Math.ceil(s.hit * (1 + progress * 0.4) * this.mission.pressure), e.kind, "\u8FD1\u8EAB\u653B\u51FB");
         if (this.mode !== "playing") return;
       }
       if (this.mode !== "playing") return;
@@ -1298,7 +1298,7 @@
   }
   var heading = (en, zh) => '<div class="overline">' + en + '</div><h2 id="dialog-title">' + zh + "</h2>";
   var action = (name, label, cls = "secondary") => '<button class="' + cls + '" data-action="' + name + '">' + label + "</button>";
-  $("#help").onclick = () => modal("help", heading("Field Orders", "\u64CD\u4F5C\u6307\u5357") + '<ul class="guide-list"><li><b>\u79FB\u52A8</b>\u952E\u76D8 WASD\u3001\u65B9\u5411\u952E\uFF0C\u6216\u5728\u6218\u573A\u4EFB\u610F\u4F4D\u7F6E\u6309\u4F4F\u62D6\u52A8\u3002\u82F1\u96C4\u4F1A\u81EA\u52A8\u653B\u51FB\u3002</li><li><b>\u6210\u957F</b>\u9760\u8FD1\u84DD\u8272\u7ECF\u9A8C\u6C34\u6676\u5373\u53EF\u5438\u6536\u3002\u5347\u7EA7\u65F6\u4ECE\u4E09\u9879\u6280\u80FD\u4E2D\u9009\u4E00\u9879\uFF0C\u6570\u5B57\u952E 1\u20133 \u4E5F\u53EF\u9009\u62E9\u3002</li><li><b>\u8865\u7ED9</b>\u9760\u8FD1\u4E2D\u592E\u751F\u547D\u4E4B\u6CC9\u6062\u590D\u6700\u591A 32 \u70B9\u751F\u547D\uFF0C\u518D\u6B21\u4F7F\u7528\u9700\u7B49\u5F85 20 \u79D2\u3002</li><li><b>\u80DC\u5229</b>\u5012\u8BA1\u65F6\u7ED3\u675F\u540E\u51FB\u8D25\u9996\u9886\u3002\u7EA2\u8272\u6807\u8BB0\u9884\u544A\u5373\u5C06\u843D\u4E0B\u7684\u653B\u51FB\u3002</li><li><b>\u6682\u505C</b>\u6309 Esc\u3001P \u6216\u53F3\u4E0A\u89D2\u6682\u505C\u952E\u3002</li></ul><div class="dialog-actions">' + action("close", "\u8FD4\u56DE\u5927\u5385", "gold-button") + "</div>");
+  $("#help").onclick = () => modal("help", heading("Field Orders", "\u64CD\u4F5C\u6307\u5357") + '<ul class="guide-list"><li><b>\u79FB\u52A8</b>\u952E\u76D8 WASD\u3001\u65B9\u5411\u952E\uFF0C\u6216\u5728\u6218\u573A\u4EFB\u610F\u4F4D\u7F6E\u6309\u4F4F\u62D6\u52A8\u3002\u82F1\u96C4\u4F1A\u81EA\u52A8\u653B\u51FB\u3002</li><li><b>\u6210\u957F</b>\u9760\u8FD1\u84DD\u8272\u7ECF\u9A8C\u6C34\u6676\u5373\u53EF\u5438\u6536\u3002\u5347\u7EA7\u65F6\u4ECE\u4E09\u9879\u6280\u80FD\u4E2D\u9009\u4E00\u9879\uFF0C\u6570\u5B57\u952E 1\u20133 \u4E5F\u53EF\u9009\u62E9\u3002</li><li><b>\u8865\u7ED9</b>\u9760\u8FD1\u4E2D\u592E\u751F\u547D\u4E4B\u6CC9\u6062\u590D\u6700\u591A 24 \u70B9\u751F\u547D\uFF0C\u518D\u6B21\u4F7F\u7528\u9700\u7B49\u5F85 28 \u79D2\u3002</li><li><b>\u80DC\u5229</b>\u5012\u8BA1\u65F6\u7ED3\u675F\u540E\u51FB\u8D25\u9996\u9886\u3002\u7EA2\u8272\u6807\u8BB0\u9884\u544A\u5373\u5C06\u843D\u4E0B\u7684\u653B\u51FB\u3002</li><li><b>\u6682\u505C</b>\u6309 Esc\u3001P \u6216\u53F3\u4E0A\u89D2\u6682\u505C\u952E\u3002</li></ul><div class="dialog-actions">' + action("close", "\u8FD4\u56DE\u5927\u5385", "gold-button") + "</div>");
   function notice(text, seconds = 2.8) {
     $("#notice").textContent = text;
     $("#notice").classList.add("show");

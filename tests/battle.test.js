@@ -11,8 +11,8 @@ test('draft freezes combat, applies one choice and resumes',()=>{
   b.choose(0);assert.equal(b.ranks[skill],rank+1);
 });
 test('fountain cannot heal twice during cooldown',()=>{
-  const b=new Battle();Object.assign(b.player,{x:spring.x+48,y:spring.y,hp:15});b.tick(.01);assert.equal(b.player.hp,47);
-  b.tick(.05);assert.equal(b.player.hp,47);
+  const b=new Battle();Object.assign(b.player,{x:spring.x+48,y:spring.y,hp:15});b.tick(.01);assert.equal(b.player.hp,39);
+  b.tick(.05);assert.equal(b.player.hp,39);
 });
 test('bosses telegraph before dealing damage and can be killed',()=>{
   for(const m of missions){const b=new Battle(heroes[0],m);b.t=m.duration-.01;b.tick(.05);

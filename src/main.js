@@ -95,7 +95,7 @@ function modal(kind,html){
 }
 const heading=(en,zh)=>'<div class="overline">'+en+'</div><h2 id="dialog-title">'+zh+'</h2>';
 const action=(name,label,cls='secondary')=>'<button class="'+cls+'" data-action="'+name+'">'+label+'</button>';
-$('#help').onclick=()=>modal('help',heading('Field Orders','操作指南')+'<ul class="guide-list"><li><b>移动</b>键盘 WASD、方向键，或在战场任意位置按住拖动。英雄会自动攻击。</li><li><b>成长</b>靠近蓝色经验水晶即可吸收。升级时从三项技能中选一项，数字键 1–3 也可选择。</li><li><b>补给</b>靠近中央生命之泉恢复最多 32 点生命，再次使用需等待 20 秒。</li><li><b>胜利</b>倒计时结束后击败首领。红色标记预告即将落下的攻击。</li><li><b>暂停</b>按 Esc、P 或右上角暂停键。</li></ul><div class="dialog-actions">'+action('close','返回大厅','gold-button')+'</div>');
+$('#help').onclick=()=>modal('help',heading('Field Orders','操作指南')+'<ul class="guide-list"><li><b>移动</b>键盘 WASD、方向键，或在战场任意位置按住拖动。英雄会自动攻击。</li><li><b>成长</b>靠近蓝色经验水晶即可吸收。升级时从三项技能中选一项，数字键 1–3 也可选择。</li><li><b>补给</b>靠近中央生命之泉恢复最多 24 点生命，再次使用需等待 28 秒。</li><li><b>胜利</b>倒计时结束后击败首领。红色标记预告即将落下的攻击。</li><li><b>暂停</b>按 Esc、P 或右上角暂停键。</li></ul><div class="dialog-actions">'+action('close','返回大厅','gold-button')+'</div>');
 function notice(text,seconds=2.8){$('#notice').textContent=text;$('#notice').classList.add('show');noticeUntil=b.t+seconds;}
 function skillIcons(){return Object.entries(b.ranks).map(([k,n])=>'<div class="skill-chip" title="'+skills[k].name+' '+n+' 级">'+image(skills[k].icon,skills[k].name)+'<span>'+n+'</span></div>').join('');}
 function hud(){
