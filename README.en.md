@@ -5,7 +5,7 @@
 An unofficial, single-player browser survival game. Choose one of five heroes, fight through waves in three campaigns, and defeat each boss. Playable skills and some boss attacks use pre-rendered effects from the classic game.
 
 <p align="center">
-  <a href="https://xiaosang.cc/warcraft-iii-survivors/">Online play (pending launch)</a>
+  <a href="https://xiaosang.cc/warcraft-iii-survivors/">Play online</a>
   · <a href="https://github.com/holynova/warcraft-iii-survivors">GitHub source</a>
 </p>
 
@@ -51,7 +51,7 @@ python3 -m http.server 8080 --directory dist
 
 ## Publish
 
-The public subpath is pending launch. Connect Cloudflare Workers Builds to `main` and set its deploy command to `pnpm dlx wrangler@4.169.1 deploy`. The [Wrangler configuration](./wrangler.jsonc) builds the game into `dist/warcraft-iii-survivors/` and serves it at `/warcraft-iii-survivors/`. To preview that path locally, run `pnpm dlx wrangler@4.169.1 dev`.
+Pushes to `main` trigger Cloudflare Workers Builds, which runs `pnpm dlx wrangler@4.169.1 deploy`. The [Wrangler configuration](./wrangler.jsonc) builds the game into `dist/warcraft-iii-survivors/` and serves it at `/warcraft-iii-survivors/`. To preview that path locally, run `pnpm dlx wrangler@4.169.1 dev`.
 
 ```sh
 git push origin main

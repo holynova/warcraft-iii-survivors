@@ -5,7 +5,7 @@
 浏览器单人生存游戏。选择五位英雄之一，在三场战役中迎击敌潮并击败首领。可玩技能与部分首领招式使用预渲染的经典版特效。
 
 <p align="center">
-  <a href="https://xiaosang.cc/warcraft-iii-survivors/">线上入口（待上线）</a>
+  <a href="https://xiaosang.cc/warcraft-iii-survivors/">在线试玩</a>
   · <a href="https://github.com/holynova/warcraft-iii-survivors">GitHub 源码</a>
 </p>
 
@@ -47,7 +47,7 @@ npm run build
 
 测试覆盖升级选择、回血冷却、首领预警与命中、胜负先后、旧存档与跨页面战绩，以及各英雄在三张地图上的完整对局。v1.1.0 的修复明细、浏览器实测与截图见 [审核记录](./审核记录.md)。打开 [index.html](./index.html) 可以试玩目录版。要在同一局域网的手机上试玩，可在本目录运行 `python3 -m http.server 8080`，再用手机浏览器访问电脑的局域网地址和该端口。
 
-子路径入口待上线。Cloudflare Workers Builds 连接本仓库的 `main` 后，运行部署命令 `pnpm dlx wrangler@4.169.1 deploy`。[Wrangler 配置](./wrangler.jsonc) 会将游戏构建到 `dist/warcraft-iii-survivors/`，并将站点挂到 `/warcraft-iii-survivors/`。在本地运行 `pnpm dlx wrangler@4.169.1 dev` 可预览同一路径。
+推送到 `main` 后，Cloudflare Workers Builds 运行 `pnpm dlx wrangler@4.169.1 deploy`。[Wrangler 配置](./wrangler.jsonc) 会将游戏构建到 `dist/warcraft-iii-survivors/`，并将站点挂到 `/warcraft-iii-survivors/`。在本地运行 `pnpm dlx wrangler@4.169.1 dev` 可预览同一路径。
 
 已转换的素材保存在 `assets/` 下。需要重做图片时，将原版手册 PDF 命名为 `manual.pdf` 放进素材缓存目录，然后执行以下命令。工具会按需从经典战网获取其余原图，重新裁切、排帧并生成战场纹理与来源清单。
 
