@@ -3,4 +3,5 @@ node_modules/
 tools/.cache-path
 build/
 dist/
+.wrangler/
 **/.DS_Store

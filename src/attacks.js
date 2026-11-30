@@ -6,6 +6,7 @@ export const CHARGE_TIME = .36;
 export const MISSILE_SPEED = 150;
 const MISSILE_RANGE = 330;
 const FAN_ANGLES = [-.52, -.26, 0, .26, .52];
+export const fanAngles=angle=>FAN_ANGLES.map(offset=>angle+offset);
 
 export function distanceToSegment(point, start, end) {
   const dx = end.x - start.x, dy = end.y - start.y;
@@ -43,7 +44,7 @@ export function planHazards(caster, player, radius, props) {
   }
   const fan=caster.kind==='dreadlord';
   const windup=fan?1.05:.65;
-  return [{...base,type:fan?'fan':'hex',r:MISSILE_RANGE,width:15,angles:(fan?FAN_ANGLES:[0]).map(offset=>angle+offset),life:windup,left:windup}];
+  return [{...base,type:fan?'fan':'hex',r:MISSILE_RANGE,width:15,angles:fan?fanAngles(angle):[angle],life:windup,left:windup}];
 }
 
 // Move round a circular obstacle while the direct pursuit step is blocked.

@@ -1,11 +1,11 @@
-import {heroes,missions} from './content.js';
+import {missions} from './content.js';
 
 const legacyKey='warcraft3-survivors-v1';
 const prefix=legacyKey+':';
 const runPrefix=prefix+'run:';
 const LIMIT=40;
 const parse=s=>{try{return JSON.parse(s);}catch{return null;}};
-const isRun=r=>r&&heroes.some(h=>h.id===r.h)&&missions.some(m=>m.id===r.m)
+const isRun=r=>r&&typeof r.h==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(r.h)&&missions.some(m=>m.id===r.m)
   &&['victory','defeat'].includes(r.result)&&[r.t,r.kills,r.level].every(n=>Number.isSafeInteger(n)&&n>=0);
 
 export function openRecords(storage){

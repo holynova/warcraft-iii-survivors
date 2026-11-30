@@ -1,6 +1,6 @@
 import {spellSheet,drawAuras,drawMissile,drawCast} from './spell-effects.js';
 import {atlas} from './atlas.js';
-import {beasts,world,spring} from './content.js';
+import {beasts,skills,world,spring} from './content.js';
 
 export const art={};
 export const artPath=k=>window.WC3_ART?.[k]??('assets/'+k+'.webp');
@@ -36,6 +36,11 @@ function glow(c,x,y,r,color){
   const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
 }
+// The lowest opaque base row in each existing building sprite, as a fraction
+// of its image height. Keeping this in data also supports local file launches.
+const buildingBase={fountain:145/149,farm:124/127,tower:188/192,waygate:224/230,ancient:165/174};
+const between=(from,to,alpha)=>from==null?to:from+(to-from)*alpha;
+
 export class FieldView{
   constructor(canvas,mini){
     // One soft shadow sprite serves every unit and piece of scenery.
@@ -45,12 +50,26 @@ export class FieldView{
     sc.fillStyle=shade;sc.fillRect(0,0,64,64);
     this.canvas=canvas;this.mini=mini;this.c=canvas.getContext('2d',{alpha:false});this.cam={x:0,y:0};this.lastMini=-1;
   }
-  reset(b){this.trees=trees(b.mission.id);this.lastMini=-1;this.resize();}
+  reset(b){
+    this.scenery=[
+      ...trees(b.mission.id).map(data=>({y:data.y,type:'tree',data})),
+      ...b.props.map(data=>({y:data.y,type:'prop',data}))
+    ];
+    this.miniTerrain=document.createElement('canvas');
+    this.miniTerrain.width=this.mini.width;this.miniTerrain.height=this.mini.height;
+    const ctx=this.miniTerrain.getContext('2d');
+    ctx.drawImage(art[b.mission.id],0,0,this.mini.width,this.mini.height);
+    ctx.fillStyle='#101a18aa';ctx.fillRect(0,0,this.mini.width,this.mini.height);
+    this.lastMini=-1;this.resize();
+  }
   resize(){
-    const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return;
-    this.w=w;this.h=h;this.dpr=Math.min(2,window.devicePixelRatio||1);
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight;if(!w||!h)return false;
+    const dpr=Math.min(2,window.devicePixelRatio||1,Math.max(1,Math.sqrt(2400000/(w*h))));
+    if(w===this.w&&h===this.h&&dpr===this.dpr)return false;
+    this.w=w;this.h=h;this.dpr=dpr;
     this.canvas.width=Math.round(w*this.dpr);this.canvas.height=Math.round(h*this.dpr);
     this.zoom=Math.max(.89,Math.min(1.4,h/695),w/(world.w-5),h/(world.h-5));
+    return true;
   }
   sprite(key,x,y,height,face,time,phase=0){
     const c=this.c,img=art[key],info=atlas[key];if(!img)return;
@@ -63,14 +82,17 @@ export class FieldView{
     }else c.drawImage(img,-w/2,-height,w,height);
     c.restore();
   }
-  draw(b){
+  draw(b,alpha=1){
     if(!this.w)return;
     const c=this.c,p=b.player,z=this.zoom,w=this.w/z,h=this.h/z;
-    this.cam.x=Math.max(0,Math.min(world.w-w,p.x-w/2));this.cam.y=Math.max(0,Math.min(world.h-h,p.y-h/2));
+    const px=between(p.prevX,p.x,alpha),py=between(p.prevY,p.y,alpha);
+    const time=Math.max(0,b.t-(1-alpha)/60);
+    this.cam.x=Math.max(0,Math.min(world.w-w,px-w/2));this.cam.y=Math.max(0,Math.min(world.h-h,py-h/2));
     const cx=this.cam.x,cy=this.cam.y;
     const visible=(x,y,margin=110)=>x>=cx-margin&&x<=cx+w+margin&&y>=cy-margin&&y<=cy+h+margin;
     c.setTransform(this.dpr*z,0,0,this.dpr*z,-cx*this.dpr*z,-cy*this.dpr*z);
-    c.drawImage(art[b.mission.id],0,0,world.w,world.h);
+    const terrain=art[b.mission.id],sx=terrain.width/world.w,sy=terrain.height/world.h;
+    c.drawImage(terrain,cx*sx,cy*sy,w*sx,h*sy,cx,cy,w,h);
     c.lineWidth=2;c.strokeStyle='#2d2c1f7a';c.strokeRect(25,28,world.w-50,world.h-51);
     if(visible(spring.x,spring.y)){
       const ready=b.springIn<=0;
@@ -78,12 +100,18 @@ export class FieldView{
       if(ready)glow(c,spring.x,spring.y,60,'#7aeabb40');
     }
     for(const gem of b.gems){if(!visible(gem.x,gem.y,12))continue;
-      const yy=gem.y-4+Math.sin(b.t*3+gem.x)*1.3,r=gem.value>3?5.5:4;
+      const yy=gem.y-4+Math.sin(time*3+gem.x)*1.3,r=gem.value>3?5.5:4;
       ellipse(c,gem.x,gem.y+2,r+2,2,'#171d29aa');
       c.beginPath();c.moveTo(gem.x,yy-r-2);c.lineTo(gem.x+r,yy);c.lineTo(gem.x,yy+r+2);c.lineTo(gem.x-r,yy);c.closePath();
       c.fillStyle='#4cb1bb';c.fill();c.strokeStyle='#c5fff4';c.lineWidth=1;c.stroke();
     }
-    for(const h of b.hazards)this.warning(h);
+    for(const zone of b.zones){
+      const x=zone.follow?px:zone.x,y=zone.follow?py:zone.y;
+      if(!visible(x,y,zone.radius))continue;
+      c.lineWidth=1.5;
+      ellipse(c,x,y,zone.radius,zone.radius,zone.color+'23',zone.color+'65');
+    }
+    for(const h of b.hazards)if(visible(h.x,h.y,h.r+30))this.warning(h);
     const chief=b.boss;
     if(chief?.charge){
       const charge=chief.charge;
@@ -94,46 +122,65 @@ export class FieldView{
       this.sprite(f.kind,0,0,beasts[f.kind].size,f.face,b.t);c.restore();
     }
     const layer=[];
-    for(const item of this.trees)if(visible(item.x,item.y))layer.push({y:item.y,type:'tree',data:item});
-    for(const item of b.props)if(visible(item.x,item.y,150))layer.push({y:item.y,type:'prop',data:item});
-    for(const e of b.enemies)if(e.hp>0&&visible(e.x,e.y))layer.push({y:e.y,type:'enemy',data:e});
-    layer.push({y:p.y,type:'hero',data:p});layer.sort((a,b)=>a.y-b.y);
-    for(const {type,data:a} of layer){
+    for(const tile of this.scenery)if(visible(tile.data.x,tile.y,tile.type==='prop'?160:110))layer.push(tile);
+    for(const e of b.enemies){
+      if(e.hp>0&&visible(e.x,e.y))layer.push({y:between(e.prevY,e.y,alpha),type:'enemy',data:e});
+    }
+    layer.push({y:py,type:'hero',data:p});layer.sort((a,b)=>a.y-b.y);
+    for(const tile of layer){
+      const {type,data:a,y}=tile;
       const hero=type==='hero',enemy=type==='enemy',unit=hero||enemy;
+      const x=unit?between(a.prevX,a.x,alpha):a.x;
       const height=hero?79:enemy?beasts[a.kind].size:a.height;
       const key=hero?b.hero.id:enemy?a.kind:a.key;
       const boss=enemy&&beasts[a.kind].boss;
-      const sw=unit?height*.25:height*.36,sh=unit?height*.083:height*.11;
-      c.drawImage(this.shadow,a.x-sw*.88,a.y-1-sh,2*sw,2*sh);
-      if(hero){drawAuras(c,art[spellSheet],b);c.lineWidth=1.9;ellipse(c,a.x,a.y,23,10,'#b5e98423','#c6f08b');}
-      if(boss){c.lineWidth=1.5;ellipse(c,a.x,a.y,32,12,'#db4c3a25','#ee8d74');}
+      const building=type==='prop';
+      const sw=unit?height*.25:building?a.r*1.72:height*.36;
+      const sh=unit?height*.083:building?a.r*.64:height*.11;
+      if(building){
+        const earth=b.mission.id==='frost'?'#60747c56':b.mission.id==='grove'?'#35483270':'#5e523a64';
+        ellipse(c,x,y,a.r*1.22,a.r*.54,earth);
+        c.drawImage(this.shadow,x-sw*.96,y-sh,2*sw,2*sh);
+        ellipse(c,x,y+a.r*.03,a.r*.84,a.r*.32,'#1a201b70');
+      }else c.drawImage(this.shadow,x-sw*.88,y-1-sh,2*sw,2*sh);
+      if(hero){
+        drawAuras(c,art[spellSheet],b,x,y,time);
+        c.lineWidth=1.9;ellipse(c,x,y,23,10,'#b5e98423','#c6f08b');
+        const protection=b.divine?skills.divineShield:b.ward;
+        if(protection)ellipse(c,x,y-28,27,36,protection.color+'30',protection.color);
+      }
+      if(boss){c.lineWidth=1.5;ellipse(c,x,y,32,12,'#db4c3a25','#ee8d74');}
       c.save();
-      if(!unit&&a.y>p.y&&Math.abs(a.x-p.x)<height*.46&&a.y-p.y<height)c.globalAlpha=.45;
+      if(!unit&&y>py&&Math.abs(x-px)<height*.46&&y-py<height)c.globalAlpha=.45;
       if(hero&&b.invincible>0&&Math.floor(b.invincible*16)%2===1)c.globalAlpha=.58;
-      this.sprite(key,a.x,a.y,height,unit?a.face:(a.flip?-1:1),b.t,hero?(p.moving?1:0):enemy?(a.id%37)+1:0);c.restore();
-      if(enemy&&a.flash>.045){c.globalAlpha=a.flash/.11*.75;glow(c,a.x,a.y-height*.44,16,'#fff8cd');c.globalAlpha=1;}
+      const bottom=building?y+a.r*.36+(1-buildingBase[key])*height:y;
+      this.sprite(key,x,bottom,height,unit?a.face:(a.flip?-1:1),time,hero?(p.moving?1:0):enemy?(a.id%37)+1:0);
+      c.restore();
+      if(enemy&&a.flash>.045){c.globalAlpha=a.flash/.11*.75;glow(c,x,y-height*.44,16,'#fff8cd');c.globalAlpha=1;}
       if(unit&&(hero||boss||a.hp<a.maxHp)){
-        const bw=hero?39:boss?66:26,by=a.y-height-7;
-        c.fillStyle='#171913';c.fillRect(a.x-bw/2-1,by-1,bw+2,5);
-        c.fillStyle=hero?'#a1d377':boss?'#de8064':'#ce665c';c.fillRect(a.x-bw/2,by,bw*Math.max(0,a.hp)/a.maxHp,3);
+        const bw=hero?39:boss?66:26,by=y-height-7;
+        c.fillStyle='#171913';c.fillRect(x-bw/2-1,by-1,bw+2,5);
+        c.fillStyle=hero?'#a1d377':boss?'#de8064':'#ce665c';c.fillRect(x-bw/2,by,bw*Math.max(0,a.hp)/a.maxHp,3);
       }
     }
     if(b.springIn>0&&Math.hypot(p.x-spring.x,p.y-spring.y)<120){
       c.font='bold 11px system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#18241e';c.fillStyle='#cde2db';
       const label='泉水恢复 · '+Math.ceil(b.springIn)+'s';c.strokeText(label,spring.x,spring.y-100);c.fillText(label,spring.x,spring.y-100);
     }
-    for(const s of b.shots){
-      if(!visible(s.x,s.y))continue;
-      if(s.enemy){ellipse(c,s.x,s.y,5,3,'#352325b5','#eabf8f');}
-      if(!s.enemy||s.kind==='dreadlord'){
-        drawMissile(c,art[spellSheet],s.enemy?'swarm':'arrow',s,b.t);continue;
+    for(const shot of b.shots){
+      if(!visible(shot.x,shot.y))continue;
+      const x=between(shot.prevX,shot.x,alpha),y=between(shot.prevY,shot.y,alpha);
+      if(shot.enemy)ellipse(c,x,y,5,3,'#352325b5','#eabf8f');
+      const missile=shot.visual||(shot.enemy?(shot.kind==='dreadlord'?'swarm':null):'arrow');
+      if(missile){
+        drawMissile(c,art[spellSheet],missile,shot,time,x,y);continue;
       }
       c.lineCap='round';c.lineWidth=4;
-      c.strokeStyle=s.color;c.beginPath();c.moveTo(s.x-s.dx*.047,s.y-19-s.dy*.047);c.lineTo(s.x,s.y-19);c.stroke();
-      glow(c,s.x,s.y-19,9,s.color);ellipse(c,s.x,s.y-19,2.5,2.5,'#fff5ce');
+      c.strokeStyle=shot.color;c.beginPath();c.moveTo(x-shot.dx*.047,y-19-shot.dy*.047);c.lineTo(x,y-19);c.stroke();
+      ellipse(c,x,y-19,3,3,'#fff5ce');
     }
     for(const f of b.effects){
-      if(f.type==='fall'||f.type==='number'||!(visible(f.x,f.y,160)||(f.type==='bolt'&&visible(f.tx,f.ty,160))))continue;
+      if(f.type==='fall'||f.type==='number'||!(visible(f.x,f.y,160)||(f.tx!==undefined&&visible(f.tx,f.ty,160))))continue;
       if(f.type==='ring'||f.type==='hurt')this.fx(f);else drawCast(c,art[spellSheet],f);
     }
     for(const f of b.effects)if(f.type==='number'&&visible(f.x,f.y))this.fx(f);
@@ -171,12 +218,13 @@ export class FieldView{
       c.strokeText(f.value,f.x,f.y-t*22);c.fillText(f.value,f.x,f.y-t*22);
     }else{
       const radius=(f.radius||30)*(.28+t*.8);
-      glow(c,f.x,f.y-8,radius,f.color+'6b');ellipse(c,f.x,f.y,radius,radius*.56,null,f.color);
+      if(f.round)ellipse(c,f.x,f.y,radius,radius,null,f.color);
+      else{glow(c,f.x,f.y-8,radius,f.color+'6b');ellipse(c,f.x,f.y,radius,radius*.56,null,f.color);}
     }c.restore();
   }
   drawMap(b){
     const c=this.mini.getContext('2d'),w=this.mini.width,h=this.mini.height;
-    c.drawImage(art[b.mission.id],0,0,w,h);c.fillStyle='#101a18aa';c.fillRect(0,0,w,h);
+    c.drawImage(this.miniTerrain,0,0);
     const mark=(p,color,r)=>{c.fillStyle=color;c.beginPath();c.arc(p.x/world.w*w,p.y/world.h*h,r,0,TAU);c.fill();};
     for(const e of b.enemies)mark(e,beasts[e.kind].boss?'#fff3a7':'#fa8974',beasts[e.kind].boss?3.2:1.3);
     const sx=spring.x/world.w*w,sy=spring.y/world.h*h;

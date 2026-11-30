@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Battle} from '../src/simulation.js';
-import {heroes,missions,beasts,spring} from '../src/content.js';
+import {heroes,missions,beasts,spring,world} from '../src/content.js';
+import {distanceToSegment} from '../src/attacks.js';
 const seeded=n=>()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
 
 test('draft freezes combat, applies one choice and resumes',()=>{
-  const b=new Battle();b.xp=b.need;b.tick(.02);assert.equal(b.mode,'upgrade');
-  assert.equal(new Set(b.choices).size,3);const t=b.t;b.tick(.05);assert.equal(b.t,t);
+  const b=new Battle(heroes[0],missions[0],()=>.5);b.xp=b.need;b.tick(.02);assert.equal(b.mode,'upgrade');
+  assert.equal(new Set(b.choices).size,b.hero.pool.length);const t=b.t;b.tick(.05);assert.equal(b.t,t);
   const skill=b.choices[0],rank=b.ranks[skill]||0;b.choose(0);assert.equal(b.mode,'playing');assert.equal(b.ranks[skill],rank+1);
   b.choose(0);assert.equal(b.ranks[skill],rank+1);
 });
@@ -24,39 +25,70 @@ test('lethal damage ends the run',()=>{
   const b=new Battle();b.hurtPlayer(b.player.hp);assert.equal(b.mode,'defeat');const t=b.t;b.tick(.05);assert.equal(b.t,t);
 });
 
+const directions=Array.from({length:20},(_,i)=>[Math.cos(i*Math.PI/10),Math.sin(i*Math.PI/10)]);
+const distance=(x,y,p)=>Math.hypot(x-p.x,y-p.y);
 function steer(b){
-  const p=b.player,chief=b.boss;
-  // Patrol around the field centre. Close on the boss if it falls out of range.
-  const angle=Math.atan2((p.y-620)/125,(p.x-800)/145)+.36;
-  let tx=800+145*Math.cos(angle),ty=620+125*Math.sin(angle);
-  if(chief&&Math.hypot(chief.x-p.x,chief.y-p.y)>145){tx=chief.x;ty=chief.y;}
-  let dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
-  for(const e of b.enemies){const x=p.x-e.x,y=p.y-e.y,n=Math.hypot(x,y)||1;
-    if(n<51){const weight=(1-n/51)*1.8;dx+=x/n*weight;dy+=y/n*weight;}}
-  for(const h of b.hazards){if(h.type==='frost'&&Math.hypot(p.x-h.x,p.y-h.y)<h.r+12){dx+=1.7;dy-=1.7;}}
-  // Sidestep the visible lane through both the windup and the rush.
-  const c=chief?.charge;
-  const h=c?{x:chief.x,y:chief.y,angle:c.angle,r:c.remaining,width:c.width}:b.hazards.find(zone=>zone.type==='charge');
-  if(h){
-    const vx=Math.cos(h.angle),vy=Math.sin(h.angle),x=p.x-h.x,y=p.y-h.y;
-    const along=x*vx+y*vy,across=-x*vy+y*vx;
-    if(along>=-h.width&&along<=h.r+h.width&&Math.abs(across)<h.width+20){
-      const side=Math.sign(across)||1;
-      return {x:-vy*side,y:vx*side};
+  const p=b.player,boss=b.boss;
+  const nearby=b.enemies.filter(e=>distance(p.x,p.y,e)<180);
+  const shots=b.shots.filter(s=>s.enemy&&distance(p.x,p.y,s)<145);
+  const gems=b.gems.filter(g=>!g.attracted&&distance(p.x,p.y,g)<360);
+  const heal=b.springIn===0&&p.hp<p.maxHp-23;
+  const preferredRange={holy:112,chain:239,arrow:194,nova:206,swarm:278}[b.hero.signature];
+  let best=-Infinity,movement={x:0,y:0};
+  for(const [dx,dy] of directions){
+    const x=p.x+dx*51,y=p.y+dy*51,point={x,y};
+    let score=0;
+    if(x<65||y<65||x>world.w-65||y>world.h-65)score-=130;
+    for(const prop of b.props)if(distanceToSegment(prop,p,point)<prop.r+13)score-=70;
+    for(const e of nearby){
+      const d=distance(x,y,e);
+      if(distanceToSegment(e,p,point)<beasts[e.kind].radius+17&&d<distance(p.x,p.y,e))score-=85;
+      if(d<75)score-=(75-d)*1.55;
     }
+    for(const h of b.hazards){
+      if(h.type==='frost'){
+        if(distance(x,y,h)<h.r+13)score-=92;
+      }else for(const angle of h.angles){
+        const end={x:h.x+Math.cos(angle)*h.r,y:h.y+Math.sin(angle)*h.r};
+        if(distanceToSegment(point,h,end)<h.width+7)score-=h.type==='charge'?88:24;
+      }
+    }
+    for(const s of shots){
+      const travel=Math.min(s.life,51/b.hero.speed);
+      const relativeStart={x:p.x-s.x,y:p.y-s.y};
+      const relativeEnd={
+        x:relativeStart.x+(dx*b.hero.speed-s.dx)*travel,
+        y:relativeStart.y+(dy*b.hero.speed-s.dy)*travel
+      };
+      if(distanceToSegment({x:0,y:0},relativeStart,relativeEnd)<s.width+9)score-=120;
+    }
+    if(boss)score-=Math.abs(distance(x,y,boss)-preferredRange)*.68;
+    else{
+      let closest=344;
+      for(const gem of gems)closest=Math.min(closest,distance(x,y,gem));
+      score-=closest*.43+Math.hypot(x-800,y-600)*.10;
+    }
+    if(heal)score-=distance(x,y,spring)*.83;
+    if(score>best){best=score;movement={x:dx,y:dy};}
   }
-  return {x:dx,y:dy};
+  return movement;
 }
+
 for(const [i,m] of missions.entries())for(const hero of heroes){
-  test('complete normal run — '+m.id+' / '+hero.id,()=>{
-    const b=new Battle(hero,m,seeded(244+i));let tick=0;
-    while((b.mode==='playing'||b.mode==='upgrade')&&tick++<(m.duration+100)*30){
+  test('complete a hard run — '+m.id+' / '+hero.id,()=>{
+    const b=new Battle(hero,m,seeded(244+i));
+    let movement;
+    for(let tick=0;tick<(m.duration+120)*30&&['playing','upgrade'].includes(b.mode);tick++){
       if(b.mode==='upgrade'){
-        const score=k=>k===b.hero.signature?5:k==='armor'&&b.player.hp<55?8:k==='chain'||k==='stars'?4:k==='storm'?3:1;
-        b.choose(b.choices.indexOf([...b.choices].sort((a,c)=>score(c)-score(a))[0]));
-      }else b.tick(1/30,steer(b));
+        const score=k=>k==='armor'&&b.player.hp<b.player.maxHp-24?70:k===hero.signature?50:30;
+        const choice=[...b.choices].sort((a,c)=>score(c)-score(a))[0];
+        b.choose(b.choices.indexOf(choice));
+      }else{
+        if(tick%3===0||!movement)movement=steer(b);
+        b.tick(1/30,movement);
+      }
     }
     assert.equal(b.mode,'victory',JSON.stringify({t:b.t,level:b.level,kills:b.kills,hp:b.player.hp,boss:b.boss?.hp}));
-    assert.ok(b.kills>60&&b.level>=6);console.log(m.name,b.hero.name,Math.round(b.t)+'s',b.kills+' kills','Lv.'+b.level);
+    assert.ok(b.kills>60&&b.level>=6);
   });
 }

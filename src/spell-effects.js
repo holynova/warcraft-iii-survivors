@@ -11,21 +11,20 @@ function stamp(ctx,image,key,x,y,progress,width){
   ctx.drawImage(image,sx,sy,region.w,region.h,x-region.anchor[0]*scale,y-region.anchor[1]*scale,region.w*scale,region.h*scale);
 }
 
-export function drawAuras(ctx,image,b){
-  const {x,y}=b.player;
+export function drawAuras(ctx,image,b,x=b.player.x,y=b.player.y,time=b.t){
   if(!b.ranks.armor&&!b.ranks.aura)return;
   ctx.save();ctx.globalCompositeOperation='lighter';
   if(b.ranks.aura){
-    ctx.globalAlpha=.87;stamp(ctx,image,'aura',x,y,fract(b.t/1.267));
+    ctx.globalAlpha=.87;stamp(ctx,image,'aura',x,y,fract(time/1.267));
   }
   if(b.ranks.armor){
-    ctx.globalAlpha=.8;stamp(ctx,image,'armor',x,y,fract(b.t/1.067));
+    ctx.globalAlpha=.8;stamp(ctx,image,'armor',x,y,fract(time/1.067));
   }
   ctx.restore();
 }
 
-export function drawMissile(ctx,image,key,shot,time){
-  ctx.save();ctx.translate(shot.x,shot.y-19);ctx.rotate(Math.atan2(shot.dy,shot.dx));
+export function drawMissile(ctx,image,key,shot,time,x=shot.x,y=shot.y){
+  ctx.save();ctx.translate(x,y-19);ctx.rotate(Math.atan2(shot.dy,shot.dx));
   if(key==='arrow')ctx.globalCompositeOperation='lighter';
   stamp(ctx,image,key,0,0,fract(time/(key==='arrow'?.266:1.166)));
   ctx.restore();
