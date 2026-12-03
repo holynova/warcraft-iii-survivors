@@ -13,7 +13,7 @@ An unofficial, single-player browser survival game. Choose one of twelve heroes,
 
 <p align="center"><a href="https://xiaosang.cc/warcraft-iii-survivors/"><img src="./media/qr.png" width="150" alt="Scan to play Warcraft III Survivors"></a></p>
 
-The v1.3.0 standalone file [魔兽幸存者.html](./魔兽幸存者.html) contains the game code, maps, classic unit art, spell effects and icons. Open it directly in a browser for offline play. Game progress and the latest 40 results are stored in the current browser.
+The v1.3.1 standalone file [魔兽幸存者.html](./魔兽幸存者.html) contains the game code, maps, classic unit art, spell effects and icons. Open it directly in a browser for offline play. Game progress and the latest 40 results are stored in the current browser.
 
 ## Campaigns and heroes
 
@@ -46,7 +46,7 @@ Heroes cast automatically. Move with WASD, arrow keys, or a drag on touch screen
 
 Classic units, buildings, spell icons and forest elements are sourced from Blizzard's classic Warcraft III Battle.net guide. Campaign maps and race illustrations come from the original *Reign of Chaos* manual. Battle terrain was reassembled from game screenshots; roads, spell warnings, sound and game rules were made for this project. Classic artwork remains the property of Blizzard Entertainment. This is an unofficial fan game.
 
-Chain Lightning, Searing Arrows, Frost Nova and Carrion Swarm use classic models and textures. Divine Shield and Trueshot Aura use classic icons and the project's existing shield and arrow effects. Earthquake draws on the ground pulses, and Lightning Shield uses those pulses and the existing lightning texture. The atlas also contains animations for Blizzard, Thunder Clap, and Brilliance Aura. See the [effect atlas preview](./audit/classic-spells.webp), [asset sources](./assets/sources.json), and [model and texture paths](./tools/spell-art/models.json).
+Casts, projectiles, shields and persistent fields use the original MDX models and BLP textures from classic *The Frozen Throne*. Ground effects such as Volcano, Immolation, Death and Decay, and Earthquake come from the corresponding game animations. Far Sight and Evasion use their original command icons for feedback. Red ground markers warn players of incoming boss attacks. See the [in-game screenshots](./audit/classic-spells-v1.3.1.webp), [asset sources](./assets/sources.json) and [model and texture paths](./tools/spell-art/models.json).
 
 ## Run and build locally
 

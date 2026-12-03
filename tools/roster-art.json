@@ -19,6 +19,8 @@
   "resurrection": "human/spells/resurrection.gif",
   "footman": "human/units/animations/footman.gif",
   "farsight": "orc/spells/farsight.gif",
+  "lightningshield": "orc/spells/lightningshield.gif",
+  "ensnare": "orc/spells/ensnare.gif",
   "shockwave": "orc/spells/shockwave.gif",
   "warstomp": "orc/upgrades/warstomp.gif",
   "endurance": "orc/spells/command.gif",

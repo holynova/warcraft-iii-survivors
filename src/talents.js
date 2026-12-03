@@ -28,7 +28,6 @@ export function putToSleep(b,origin,range,duration,rank){
   if(!target)return false;
   target.sleep={until:b.t+duration,rank};
   b.hazards=b.hazards.filter(hazard=>hazard.owner!==target.id);
-  b.effect('ring',target.x,target.y,{radius:35,color:skills.sleep.color,round:true});
   return true;
 }
 
@@ -57,8 +56,10 @@ export function ensnare(b,stats,rank){
     nearby.sort((a,c)=>distance(a,target)-distance(c,target));
     targets.push(...nearby.slice(0,2));
   }
-  for(const enemy of targets)enemy.net={until:b.t+stats.duration,exposes:rank>=3};
-  b.effect('ring',target.x,target.y,{radius:rank>=5?spread:30,color:skills.ensnare.color,round:true});
+  for(const enemy of targets){
+    enemy.net={until:b.t+stats.duration,exposes:rank>=3};
+    b.effect('missile',b.player.x,b.player.y-18,{tx:enemy.x,ty:enemy.y-21,visual:'ensnare-flight',life:.19});
+  }
   return true;
 }
 
@@ -72,10 +73,10 @@ export function areaHit(b,origin,radius,damage,color,onHit,multiplier=1){
   }
 }
 
-export function ground(b,origin,radius,damage,color,{pulses=1,interval=.42,slow=false,effect='ring',
-  follow=false,onHit,onPulse,finalMultiplier=1,finalRadiusMultiplier=1,visual=true}={}){
+export function ground(b,origin,radius,damage,color,{pulses=1,interval=.42,slow=false,effect,
+  loop,follow=false,onHit,onPulse,finalMultiplier=1,finalRadiusMultiplier=1}={}){
   b.zones.push({x:origin.x,y:origin.y,radius,damage,color,slow,effect,pulses,next:interval,interval,
-    follow,onHit,onPulse,finalMultiplier,finalRadiusMultiplier,visual});
+    loop,follow,onHit,onPulse,finalMultiplier,finalRadiusMultiplier,startedAt:b.t});
 }
 
 export function nextPulseRadius(zone){
@@ -91,7 +92,7 @@ export function tickGround(b,dt){
     const radius=nextPulseRadius(zone);
     zone.pulses--;
     const multiplier=zone.pulses===0?zone.finalMultiplier:1;
-    if(zone.visual)b.effect(zone.effect,zone.x,zone.y,{radius,color:zone.color,life:zone.effect==='nova'?.55:.34,round:true});
+    if(zone.effect)b.effect(zone.effect,zone.x,zone.y,{radius,life:Math.max(.34,zone.interval)});
     if(zone.damage||zone.slow||zone.onHit)areaHit(b,zone,radius,zone.damage,zone.color,e=>{
       if(zone.slow)e.slow=Math.max(e.slow,.85);
       zone.onHit?.(e,zone);
@@ -109,7 +110,7 @@ export function deathAndDecay(b,target,stats,rank,color){
     // The cap applies before damage modifiers such as exposure.
     return beasts[enemy.kind].boss?Math.min(base,stats.damage):base;
   };
-  ground(b,target,stats.radius,decayDamage,color,{pulses:5,interval:.6,
+  ground(b,target,stats.radius,decayDamage,color,{pulses:5,interval:.6,loop:'decay',
     slow:rank>=3,finalRadiusMultiplier:rank>=5?1.45:1});
 }
 
@@ -118,7 +119,7 @@ export function quake(b,target,stats,rank,color){
   const freezeFirst=(enemy,zone)=>{
     if(zone.pulses===pulses-1&&!beasts[enemy.kind].boss)enemy.root=Math.max(enemy.root||0,.64);
   };
-  ground(b,target,stats.radius,stats.damage,color,{pulses,interval:.54,slow:true,
+  ground(b,target,stats.radius,stats.damage,color,{pulses,interval:.54,loop:'quake',slow:true,
     onHit:rank>=3?freezeFirst:undefined,finalMultiplier:rank>=5?2:1});
 }
 
@@ -135,7 +136,7 @@ export function lightningShield(b,stats,rank,color){
     b.hurtEnemy(target,zone.damage,color);
     if(target.hp>0)target.slow=Math.max(target.slow,.85);
   };
-  ground(b,b.player,stats.radius,stats.damage,color,{pulses:4,interval:.56,follow:true,
+  ground(b,b.player,stats.radius,stats.damage,color,{pulses:4,interval:.56,loop:'lightningShield',follow:true,
     slow:rank>=3,onPulse:rank>=5?arc:undefined});
 }
 

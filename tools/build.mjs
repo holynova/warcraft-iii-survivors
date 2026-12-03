@@ -34,7 +34,11 @@ await writeFile('魔兽幸存者.html',portable);
 
 // Keep analytics out of the portable single-file release so it works offline.
 let page=await readFile('index.html','utf8');
+const assetQuery='?v='+encodeURIComponent(pkg.version);
 page=page.replace(/(<meta name="application-version" content=")[^"]+/,`$1${pkg.version}`)
+  .replaceAll('"assets/alliance.webp"',`"assets/alliance.webp${assetQuery}"`)
+  .replace('"style.css"',`"style.css${assetQuery}"`)
+  .replace('"build/game.js"',`"build/game.js${assetQuery}"`)
   .replace('</head>','<script defer src="https://cloud.umami.is/script.js" data-website-id="e01c9f78-4607-4e60-b01c-77c8190b12b4"></script>\n</head>');
 await writeFile(join(output,'index.html'),page);
 await cp('style.css',join(output,'style.css'));

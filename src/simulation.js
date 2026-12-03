@@ -38,7 +38,7 @@ export class Battle{
     if(p.y+dy<40||p.y+dy>world.h-35)dy=-dy;
     const progress=Math.min(1,this.t/this.mission.duration);
     const hp=stat.hp*(stat.boss?this.mission.pressure*1.45:(1.15+progress*.65)*this.mission.pressure);
-    const e={kind,id:this.nextId++,x:p.x+dx,y:p.y+dy,hp,maxHp:hp,slow:0,flash:0,face:dx>0?-1:1,cast:stat.boss?2.1:1.6+this.random()*2};
+    const e={kind,id:this.nextId++,x:p.x+dx,y:p.y+dy,hp,maxHp:hp,slow:0,face:dx>0?-1:1,cast:stat.boss?2.1:1.6+this.random()*2};
     settle(e,stat.radius,this.props);this.enemies.push(e);return e;
   }
   effect(type,x,y,details={}){
@@ -49,7 +49,7 @@ export class Battle{
     if(this.mode!=='playing'||e.hp<=0||amount<=0)return;
     if(this.ranks.bash||this.ranks.vampiric||this.form)amount=rosterBonusHit(this,e,amount);
     if(e.exposed>0||(e.net?.until>this.t&&e.net.exposes))amount*=1.22;
-    e.hp-=amount;e.flash=.11;
+    e.hp-=amount;
     if(amount>0&&e.sleep?.until>this.t)wakeEnemy(this,e);
     this.effect('number',e.x,e.y-beasts[e.kind].size*.65,{value:Math.round(amount),color,life:.58});
     if(e.hp>0)return;
@@ -91,9 +91,8 @@ export class Battle{
     if(shieldRank&&p.hp>0&&p.hp<=p.maxHp/3)this.activateDivineShield(shieldRank);
     if(p.hp>0&&p.hp<=p.maxHp/2&&this.ranks.armor>=3&&this.armorIn<=0){
       p.hp=Math.min(p.maxHp,p.hp+15);this.armorIn=24;this.sounds.add('heal');
-      if(this.ranks.armor>=5)this.ward={hp:25,left:3,color:'#ffe3a5'};
+      if(this.ranks.armor>=5)this.ward={hp:25,left:3,color:'#ffe3a5',source:'armor'};
     }
-    this.effect('hurt',this.player.x,this.player.y,{color:'#ee695b',radius:28,life:.28});
     if(!this.player.hp){this.mode='defeat';this.fatalHit={kind,attack};}
   }
   choose(index){
@@ -157,9 +156,9 @@ export class Battle{
           if(icy)e.slow=1.8;
           else if(rank>=3){e.burnLeft=1.5;e.burnNext=.5;e.burnPower=stats.damage*.15;}
         });
-        if(icy&&rank>=3)ground(this,center,radius,stats.damage*.45,color,{pulses:2,slow:true});
+        if(icy&&rank>=3)ground(this,center,radius,stats.damage*.45,color,{pulses:2,slow:true,effect:'storm'});
       }
-      if(!icy&&rank>=5)ground(this,first,radius,stats.damage*.72,color,{interval:.65});
+      if(!icy&&rank>=5)ground(this,first,radius,stats.damage*.72,color,{interval:.65,effect:'holy'});
     }else if(key==='quake'){
       quake(this,first,stats,rank,color);
     }else if(key==='lightningShield'){
@@ -185,7 +184,7 @@ export class Battle{
             if(e===target||e.hp<=0||distance(e,target)>=84)continue;
             this.hurtEnemy(e,stats.damage*.65,color);
           }
-          this.effect('ring',target.x,target.y,{radius:84,color,round:true});
+          this.effect('chain',target.x,target.y,{radius:56,life:.33});
         }
         next=this.enemies.filter(e=>e.hp>0&&!seen.has(e.id)&&distance(e,from)<stats.jump)
           .sort((a,b)=>distance(a,from)-distance(b,from))[0];
@@ -200,14 +199,13 @@ export class Battle{
         const push=beasts[e.kind].boss?5:stats.push;
         e.x+=(e.x-p.x)/d*push;e.y+=(e.y-p.y)/d*push;settle(e,beasts[e.kind].radius,this.props);
         if(rank>=3&&!beasts[e.kind].boss)e.root=Math.max(e.root||0,.5);}
-      if(rank>=5)ground(this,p,range,stats.damage*.65,color,{interval:.55});
+      if(rank>=5)ground(this,p,range,stats.damage*.65,color,{interval:.55,effect:'clap'});
     }else if(key==='stars'){
       for(const e of targets.slice(0,stats.targets)){
         this.effect('stars',e.x,e.y,{color,life:.68});hit(e);
         if(rank>=3)e.exposed=2.4;
       }
       if(rank>=5){
-        this.effect('ring',first.x,first.y,{radius:65,color,round:true});
         for(const e of this.enemies)if(e!==first&&e.hp>0&&distance(e,first)<65)this.hurtEnemy(e,stats.damage*.55,color);
       }
     }
@@ -226,7 +224,6 @@ export class Battle{
       if(distance(this.player,h)<=h.r)this.hurtPlayer(Math.round(32*this.mission.pressure),e.kind,'霜冻新星',e);
     }else if(h.type==='charge'){
       e.charge={remaining:h.r,angle:h.angle,speed:h.r/CHARGE_TIME,width:h.width};
-      this.effect('ring',h.x,h.y,{radius:38,color:'#f68e77'});
     }else{
       for(const angle of h.angles)this.shots.push({x:h.x,y:h.y,dx:Math.cos(angle)*MISSILE_SPEED,dy:Math.sin(angle)*MISSILE_SPEED,
         power:Math.round((h.type==='fan'?29:13)*this.mission.pressure),life:h.r/MISSILE_SPEED,width:h.width,kind:e.kind,color:h.type==='fan'?'#c9ef80':'#b99df8',enemy:true,attacker:e});
@@ -253,7 +250,7 @@ export class Battle{
       const {burst}=this.divine;this.divine=null;
       if(burst){
         const {color}=skills.divineShield,radius=77;
-        this.effect('ring',p.x,p.y,{radius,color,round:true});
+        this.effect('divineShield',p.x,p.y,{life:.55});
         areaHit(this,p,radius,32,color);
         if(this.mode!=='playing')return;
       }
@@ -290,7 +287,7 @@ export class Battle{
     for(const e of this.enemies){
       if(e.hp<=0)continue;
       const s=beasts[e.kind],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
-      e.flash=Math.max(0,e.flash-dt);e.slow=Math.max(0,e.slow-dt);
+      e.slow=Math.max(0,e.slow-dt);
       e.root=Math.max(0,(e.root||0)-dt);e.exposed=Math.max(0,(e.exposed||0)-dt);
       if(e.burnLeft>0){
         e.burnLeft-=dt;e.burnNext-=dt;
@@ -363,7 +360,7 @@ export class Battle{
         this.hurtEnemy(e,damage,shot.color);
         if(shot.burst){
           shot.burst=false;
-          this.effect('ring',e.x,e.y,{radius:48,color:shot.color,round:true});
+          this.effect('arrow-hit',e.x,e.y-18,{radius:48,life:.35});
           for(const other of this.enemies)if(other!==e&&other.hp>0&&distance(e,other)<48)this.hurtEnemy(other,shot.power*.55,shot.color);
         }
         if(this.mode!=='playing')return;
@@ -380,7 +377,7 @@ export class Battle{
         if(distance(gem,p)<13){this.xp+=gem.value;gem.taken=true;this.sounds.add('gem');
           if(this.ranks.aura>=3&&this.auraIn===0){
             this.auraIn=6;
-            ground(this,p,104,16+(this.ranks.aura-3)*8,'#a4cfff',{interval:.15,slow:this.ranks.aura>=5});
+            ground(this,p,104,16+(this.ranks.aura-3)*8,'#a4cfff',{interval:.15,effect:'aura',slow:this.ranks.aura>=5});
           }
         }
       }

@@ -39,15 +39,10 @@
 .skill-group summary{cursor:pointer;min-height:44px;padding:12px;color:#ead6a5}
 .skill-group .sheet-grid{padding:0 12px 12px}
 .upgrade em{white-space:normal;text-align:right;flex:0 0 auto;max-width:82px;font-size:11px}
-.skill-glyph{flex:0 0 auto;display:grid;place-items:center;background:#1b353a;border:1px solid #7b9baa;font:700 24px/1 var(--serif)}
-.upgrade .skill-glyph,.entry .skill-glyph{width:43px;height:43px}
-.skill-chip .skill-glyph{width:100%;height:100%;border:0;font-size:20px}
 .factions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:12px}
 .factions button{min-height:44px;padding:8px;border:1px solid #535848;background:#19201c;color:#c6c5ae;font-size:12px}
 .factions button[aria-pressed="true"]{border-color:#c4a065;background:#403829;color:#ffe7af}
 .factions button:hover{border-color:var(--gold)}
-.load-skill .skill-glyph{width:38px;height:38px}
-@media(max-width:700px){.load-skill .skill-glyph{width:31px;height:31px;font-size:19px}}
 .mast small,.mission-card em,.eyebrow,.mission-info,.clock small,.clock span,.stat-name span,#bossbar span,#dialog .overline{font-size:11px}
 .life-bar{height:15px}.life-bar b{font-size:11px;line-height:13px}
 .vitals,.clock{padding:8px}

@@ -1,11 +1,12 @@
-import {spellSheet,drawAuras,drawMissile,drawCast} from './spell-effects.js';
+import {spellSheet,drawAuras,drawLoop,drawFieldSpell,drawProjectile,drawCast,drawSkillIcon,drawSelection,skillIcon} from './spell-effects.js';
 import {atlas} from './atlas.js';
-import {beasts,skills,world,spring} from './content.js';
-import {nextPulseRadius} from './talents.js';
+import {beasts,neutralSkills,world,spring} from './content.js';
 import {summonAssets} from './hero-spells.js';
 
 export const art={};
-export const artPath=k=>window.WC3_ART?.[k]??('assets/'+k+'.webp');
+const artVersion=globalThis.document?.querySelector('meta[name="application-version"]')?.content;
+const artQuery=artVersion?'?v='+encodeURIComponent(artVersion):'';
+export const artPath=k=>window.WC3_ART?.[k]??('assets/'+k+'.webp'+artQuery);
 export function loadArt(keys){
   return Promise.all([...new Set(keys)].map(k=>new Promise((resolve,reject)=>{
     if(art[k]){resolve();return;}
@@ -15,19 +16,15 @@ export function loadArt(keys){
 }
 const treeKey={march:'autumn-tree',grove:'forest-tree',frost:'snow-tree'};
 const summonHeight={infernal:78,doomguard:72,owl:40};
-export const battleAssets=(hero,mission)=>[spellSheet,hero.id,...(summonAssets[hero.id]||[]),...mission.units,mission.boss,mission.id,treeKey[mission.id],'fountain','farm','tower','waygate','ancient','stone'];
+export const battleAssets=(hero,mission)=>[
+  spellSheet,hero.id,...(summonAssets[hero.id]||[]),
+  ...new Set([...hero.pool,...neutralSkills].map(skillIcon)),
+  ...mission.units,mission.boss,mission.id,treeKey[mission.id],'fountain','farm','tower','waygate','ancient','stone'
+];
 const TAU=Math.PI*2;
 function ellipse(ctx,x,y,rx,ry,fill,stroke){
   ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,TAU);
   if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
-}
-function drawNet(c,x,y){
-  c.save();c.translate(x,y);
-  c.beginPath();c.moveTo(-18,0);c.lineTo(0,-17);c.lineTo(18,0);c.lineTo(0,8);c.closePath();
-  c.fillStyle='#30251870';c.fill();
-  c.moveTo(-9,-8.5);c.lineTo(9,4);c.moveTo(-9,4);c.lineTo(9,-8.5);
-  c.moveTo(-18,0);c.lineTo(18,0);
-  c.lineWidth=1.4;c.strokeStyle=skills.ensnare.color;c.stroke();c.restore();
 }
 function trees(id){
   let seed=7941+id.length;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -117,11 +114,9 @@ export class FieldView{
       c.fillStyle='#4cb1bb';c.fill();c.strokeStyle='#c5fff4';c.lineWidth=1;c.stroke();
     }
     for(const zone of b.zones){
-      if(!zone.visual)continue;
-      const x=zone.follow?px:zone.x,y=zone.follow?py:zone.y,radius=nextPulseRadius(zone);
-      if(!visible(x,y,radius))continue;
-      c.lineWidth=1.5;
-      ellipse(c,x,y,radius,radius,zone.color+'23',zone.color+'65');
+      if(!zone.loop)continue;
+      const x=zone.follow?px:zone.x,y=zone.follow?py:zone.y;
+      if(visible(x,y,zone.radius))drawFieldSpell(c,art,zone,x,y,time);
     }
     for(const h of b.hazards)if(visible(h.x,h.y,h.r+30))this.warning(h);
     const chief=b.boss;
@@ -148,11 +143,9 @@ export class FieldView{
     for(const tile of layer){
       if(tile.type==='ally'){
         const a=tile.data,x=between(a.prevX,a.x,alpha),y=tile.y;
-        c.lineWidth=1.3;ellipse(c,x,y,17,7,'#18231a77',a.color+'ab');
+        c.drawImage(this.shadow,x-18,y-7,36,14);
         if(a.key)this.sprite(a.key,x,y-(a.key==='owl'?13:0),summonHeight[a.key]||52,a.face,time,5);
-        else{
-          glow(c,x,y-16,22,a.color+'a0');ellipse(c,x,y-18,8,11,a.color,'#ffe4ae');
-        }
+        else drawLoop(c,art,a.source,x,y,time/1.2,{flip:a.face});
         continue;
       }
       const {type,data:a,y}=tile;
@@ -172,31 +165,31 @@ export class FieldView{
       }else c.drawImage(this.shadow,x-sw*.88,y-1-sh,2*sw,2*sh);
       if(hero){
         drawAuras(c,art[spellSheet],b,x,y,time);
-        c.lineWidth=1.9;ellipse(c,x,y,23,10,'#b5e98423','#c6f08b');
-        const protection=b.divine?skills.divineShield:b.ward;
-        if(protection)ellipse(c,x,y-28,27,36,protection.color+'30',protection.color);
-        else if(b.ranks.frostArmor)ellipse(c,x,y-27,26,33,'#98daff18','#98daff99');
-        if(b.form)ellipse(c,x,y-32,31,39,b.form.color+'24',b.form.color+'bf');
       }
-      if(boss){c.lineWidth=1.5;ellipse(c,x,y,32,12,'#db4c3a25','#ee8d74');}
+      if(hero||boss)drawSelection(c,art[spellSheet],x,y,boss);
       c.save();
       if(!unit&&y>py&&Math.abs(x-px)<height*.46&&y-py<height)c.globalAlpha=.45;
       if(hero&&b.invincible>0&&Math.floor(b.invincible*16)%2===1)c.globalAlpha=.58;
       const bottom=building?y+a.r*.36+(1-buildingBase[key])*height:y;
       const asleep=enemy&&a.sleep?.until>b.t;
       const stunned=enemy&&a.stunnedUntil>b.t;
-      this.sprite(key,x,bottom,hero&&b.form?height*1.14:height,unit?a.face:(a.flip?-1:1),asleep||stunned?0:time,hero?(p.moving?1:0):enemy&&!asleep&&!stunned?(a.id%37)+1:0);
+      if(hero&&b.form?.key==='metamorphosis'){
+        drawLoop(c,art,'metamorphosis',x,y,time/.933,{flip:p.face});
+      }else this.sprite(key,x,bottom,hero&&b.form?height*1.14:height,unit?a.face:(a.flip?-1:1),asleep||stunned?0:time,hero?(p.moving?1:0):enemy&&!asleep&&!stunned?(a.id%37)+1:0);
       c.restore();
-      if(enemy&&a.net?.until>b.t)drawNet(c,x,y-8);
-      if(asleep){
-        c.font='bold 15px system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#211c2c';c.fillStyle=skills.sleep.color;
-        c.strokeText('眠',x,y-height-13);c.fillText('眠',x,y-height-13);
+      if(hero){
+        if(b.ranks.frostArmor)drawLoop(c,art,'frostArmor',x,y-28,time/1.1,{opacity:.84});
+        if(b.divine)drawLoop(c,art,'divineShield',x,y-28,time);
+        if(b.ward?.source==='manaShield')drawLoop(c,art,'manaShield',x,y-29,time/1.06);
+        else if(b.ward&&b.ward.source!=='metamorphosis')drawSkillIcon(c,art,b.ward.source,x,y-height-18,14);
       }
-      if(!asleep&&(stunned||(enemy&&a.mutedUntil>b.t))){
-        c.lineWidth=1.4;
-        ellipse(c,x,y-height-14,7,2.8,null,stunned?'#fbdc9c':'#d2adf7');
+      if(enemy){
+        if(a.net?.until>b.t)drawLoop(c,art,'ensnare',x,y-10,time);
+        const head=y-height-6;
+        if(asleep)drawLoop(c,art,'sleep',x,head,time/1.1);
+        else if(stunned)drawLoop(c,art,'bash',x,head,time/.93);
+        else if(a.mutedUntil>b.t)drawLoop(c,art,'silence-status',x,head,time);
       }
-      if(enemy&&a.flash>.045){c.globalAlpha=a.flash/.11*.75;glow(c,x,y-height*.44,16,'#fff8cd');c.globalAlpha=1;}
       if(unit&&(hero||boss||a.hp<a.maxHp)){
         const bw=hero?39:boss?66:26,by=y-height-7;
         c.fillStyle='#171913';c.fillRect(x-bw/2-1,by-1,bw+2,5);
@@ -210,29 +203,13 @@ export class FieldView{
     for(const shot of b.shots){
       if(!visible(shot.x,shot.y))continue;
       const x=between(shot.prevX,shot.x,alpha),y=between(shot.prevY,shot.y,alpha);
-      if(shot.enemy)ellipse(c,x,y,5,3,'#352325b5','#eabf8f');
-      if(shot.rosterShot){
-        c.save();c.translate(x,y-17);c.rotate(Math.atan2(shot.dy,shot.dx));
-        if(shot.rosterShot==='shockwave'){
-          c.lineWidth=3;c.beginPath();c.ellipse(-6,0,20,19,0,-Math.PI*.52,Math.PI*.52);c.strokeStyle=shot.color;c.stroke();
-        }else{
-          c.lineWidth=3;c.strokeStyle=shot.color;c.beginPath();c.moveTo(-24,0);c.lineTo(5,0);c.lineTo(-1,-4);c.moveTo(5,0);c.lineTo(-1,4);c.stroke();
-        }
-        c.restore();continue;
-      }
-      const missile=shot.visual||(shot.enemy?(shot.kind==='dreadlord'?'swarm':null):'arrow');
-      if(missile){
-        drawMissile(c,art[spellSheet],missile,shot,time,x,y);continue;
-      }
-      c.lineCap='round';c.lineWidth=4;
-      c.strokeStyle=shot.color;c.beginPath();c.moveTo(x-shot.dx*.047,y-19-shot.dy*.047);c.lineTo(x,y-19);c.stroke();
-      ellipse(c,x,y-19,3,3,'#fff5ce');
+      drawProjectile(c,art,shot,time,x,y);
     }
     for(const f of b.effects){
       if(f.type==='fall'||f.type==='number'||!(visible(f.x,f.y,160)||(f.tx!==undefined&&visible(f.tx,f.ty,160))))continue;
-      if(f.type==='ring'||f.type==='hurt')this.fx(f);else drawCast(c,art[spellSheet],f);
+      drawCast(c,art,f);
     }
-    for(const f of b.effects)if(f.type==='number'&&visible(f.x,f.y))this.fx(f);
+    for(const f of b.effects)if(f.type==='number'&&visible(f.x,f.y))this.damageNumber(f);
     c.setTransform(this.dpr,0,0,this.dpr,0,0);
     if(b.t-this.lastMini>.15||this.lastMini<0){this.drawMap(b);this.lastMini=b.t;}
   }
@@ -259,17 +236,12 @@ export class FieldView{
     }
     c.restore();
   }
-  fx(f){
-    const c=this.c,a=f.left/f.life,t=1-a;
-    c.save();c.globalAlpha=Math.min(1,a*2);c.strokeStyle=f.color;c.fillStyle=f.color;c.lineWidth=2;
-    if(f.type==='number'){
-      c.font='bold 13px Georgia';c.textAlign='center';c.lineWidth=2.6;c.strokeStyle='#211d17';
-      c.strokeText(f.value,f.x,f.y-t*22);c.fillText(f.value,f.x,f.y-t*22);
-    }else{
-      const radius=(f.radius||30)*(.28+t*.8);
-      if(f.round)ellipse(c,f.x,f.y,radius,radius,null,f.color);
-      else{glow(c,f.x,f.y-8,radius,f.color+'6b');ellipse(c,f.x,f.y,radius,radius*.56,null,f.color);}
-    }c.restore();
+  damageNumber(f){
+    const c=this.c,progress=1-f.left/f.life,y=f.y-progress*22;
+    c.save();c.globalAlpha=Math.min(1,(1-progress)*2);c.fillStyle=f.color;
+    c.font='bold 13px Georgia';c.textAlign='center';c.lineWidth=2.6;c.strokeStyle='#211d17';
+    c.strokeText(f.value,f.x,y);c.fillText(f.value,f.x,y);
+    c.restore();
   }
   drawMap(b){
     const c=this.mini.getContext('2d'),w=this.mini.width,h=this.mini.height;

@@ -1,14 +1,13 @@
 """Prepare a self-contained, offline baking page from classic MDX and BLP sources."""
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.parse import quote
 from concurrent.futures import ThreadPoolExecutor
-import base64, json, struct, sys
+import base64, json, struct, subprocess, sys
 
 HERE = Path(__file__).resolve().parent
 CACHE = Path(sys.argv[1]).resolve()
 archive = json.loads((HERE / 'models.json').read_text())
-REV = archive['revision']
-SOURCE = 'https://raw.githubusercontent.com/WarRaft/War3.mpq/' + REV + '/lowercase/'
+SOURCE = archive['source']
 models = archive['models']
 
 def read_asset(path):
@@ -16,8 +15,11 @@ def read_asset(path):
     dest = CACHE / 'originals' / path
     if not dest.is_file():
         dest.parent.mkdir(exist_ok=True, parents=True)
-        with urlopen(SOURCE + path, timeout=30) as response:
-            dest.write_bytes(response.read())
+        data = subprocess.check_output(['curl', '-fLsS', '--max-time', '25', SOURCE + quote(path)])
+        if ((path.endswith('.mdx') and data[:4] != b'MDLX')
+                or (path.endswith('.blp') and data[:3] != b'BLP')):
+            raise ValueError('Invalid original game file: ' + path)
+        dest.write_bytes(data)
     return dest.read_bytes()
 
 def textures(data):

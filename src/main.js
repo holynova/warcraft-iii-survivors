@@ -15,10 +15,7 @@ const paths={
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>';
 const img=(src,alt='')=>'<img src="'+src+'" alt="'+alt+'">';
 const image=(key,alt='')=>img(artPath(key),alt);
-const skillIcon=key=>{
-  const {icon:art,glyph,color}=skills[key];
-  return art?image(art):'<i class="skill-glyph" aria-hidden="true" style="color:'+color+'">'+glyph+'</i>';
-};
+const skillIcon=key=>image(skills[key].icon);
 const heroIcon=h=>artPath(h.id+'-icon');
 let browserStorage;
 try{browserStorage=window.localStorage;}catch{}

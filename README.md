@@ -13,7 +13,7 @@
 
 <p align="center"><a href="https://xiaosang.cc/warcraft-iii-survivors/"><img src="./media/qr.png" width="150" alt="扫码打开魔兽幸存者在线试玩"></a></p>
 
-本地单人幸存者游戏 v1.3.0。用浏览器打开 [魔兽幸存者.html](./魔兽幸存者.html) 即可开始。这个文件包含程序、地图、单位动画、技能特效和图标，可以单独复制到另一台电脑。战斗与读档均可离线运行。
+本地单人幸存者游戏 v1.3.1。用浏览器打开 [魔兽幸存者.html](./魔兽幸存者.html) 即可开始。这个文件包含程序、地图、单位动画、技能特效和图标，可以单独复制到另一台电脑。战斗与读档均可离线运行。
 
 ## 出征
 
@@ -48,7 +48,7 @@
 
 经典单位、建筑、法术图标和树林取自暴雪《魔兽争霸 III》经典战网指南。战役大厅里的地图和种族插画取自《混乱之治》原版手册。战斗地形使用游戏截图中的地表与树石素材重新编排，道路、施法预警、音效与本作的规则单独制作。经典美术归 Blizzard Entertainment 所有，本作为非官方同人作品。[经典战网指南](https://classic.battle.net/war3/) · [原版手册](https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf) · [逐项素材来源](./assets/sources.json)
 
-闪电链、灼热之箭、霜冻新星和腐臭蜂群等技能使用经典版模型与贴图。圣盾术和强击光环沿用经典图标，战斗中复用项目已有的护盾和箭矢效果。地震使用项目现有的范围波纹，闪电护盾沿用波纹与闪电贴图。图集中还保留了暴风雪、雷霆一击和辉煌光环的动画。[特效图集示例](./audit/classic-spells.webp) · [逐项模型与贴图路径](./tools/spell-art/models.json)
+战场的施法、弹道、护甲、护盾和持续区域使用《魔兽争霸 III：冰封王座》经典版 MDX 模型与 BLP 贴图。火山、献祭、死亡凋零和地震等效果由原版模型的动画帧绘制。远视和闪避使用原版技能图标反馈。红色范围和走位线用于提示首领即将发动的攻击。 [战场实测截图](./audit/classic-spells-v1.3.1.webp) · [逐项模型与贴图路径](./tools/spell-art/models.json) · [素材来源](./assets/sources.json)
 
 ## 开发与验证
 
@@ -74,7 +74,7 @@ pnpm run build:subpath
 
 只重建英雄与技能图标时，可运行同一条素材命令并加上 `--roster-only`，无需手册。原图地址维护在 [roster-art.json](./tools/roster-art.json) 中。
 
-要单独重建技能特效，在缓存目录中安装转换器，然后生成离线取帧页面。
+要单独重建技能特效，在缓存目录中安装转换器，然后生成离线取帧页面。工具会从 Hive Workshop 的经典版素材目录下载并缓存模型与贴图。
 
 ```sh
 pnpm --dir /path/to/spell-cache add war3-model@4.0.1 gl-matrix@3.4.4

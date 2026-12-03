@@ -60,8 +60,8 @@
     "processing": "取样、黑底去背、排帧"
   },
   "classic-spells.webp": {
-    "source": "https://github.com/WarRaft/War3.mpq/tree/842b1f155a4a0869783ac4bfc551b588ff9e8368/extract",
-    "processing": "按原版技能配置读取 MDX、BLP 与动画序列，固定视角渲染为透明帧图。闪电链的电弧使用 LightningData.slk 的 CLPB 和 CLSB 贴图。",
+    "source": "https://www.hiveworkshop.com/data/static_assets/mpq/tft/",
+    "processing": "按经典版技能配置读取 MDX、BLP 和动画序列，固定视角渲染为透明帧图。闪电使用 LightningData.slk 对应条目的原版贴图。",
     "modelPaths": "../tools/spell-art/models.json"
   },
   "cleavingattack.webp": {
@@ -142,6 +142,10 @@
   },
   "endurance.webp": {
     "source": "https://classic.battle.net/war3/images/orc/spells/command.gif",
+    "processing": "首帧转码"
+  },
+  "ensnare.webp": {
+    "source": "https://classic.battle.net/war3/images/orc/spells/ensnare.gif",
     "processing": "首帧转码"
   },
   "evasion.webp": {
@@ -258,6 +262,10 @@
   },
   "lifedrain.webp": {
     "source": "https://classic.battle.net/war3/images/neutral/spells/lifedrain.gif",
+    "processing": "首帧转码"
+  },
+  "lightningshield.webp": {
+    "source": "https://classic.battle.net/war3/images/orc/spells/lightningshield.gif",
     "processing": "首帧转码"
   },
   "lordaeron.webp": {
