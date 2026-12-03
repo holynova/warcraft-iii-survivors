@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111615"><meta name="description" content="选择魔兽争霸 III 经典英雄，在三场单人生存战役中迎战亡灵天灾。">
-<meta name="application-version" content="1.2.2">
+<meta name="theme-color" content="#111615"><meta name="description" content="从十二位魔兽争霸 III 经典英雄中选择，使用各自的专属技能挑战三场单人生存战役。">
+<meta name="application-version" content="1.3.0">
 <title>魔兽幸存者 · Warcraft III Survivors</title>
 <link rel="icon" href="assets/alliance.webp"><link rel="stylesheet" href="style.css">
 <script defer src="build/game.js"></script>
@@ -25,6 +25,7 @@
         <div class="section-title"><h3>选择战役</h3><span>Campaigns</span></div><div id="missions" class="mission-list"></div>
       </div>
       <aside class="war-room"><div class="section-title"><h3>选择英雄</h3><span>Heroes</span></div>
+        <div id="factions" class="factions" role="group" aria-label="选择阵营"></div>
         <div id="heroes"></div>
         <div id="loadout"></div>
         <p id="personal-pool"></p>
@@ -33,7 +34,7 @@
     </div>
   </section>
   <section id="codex" class="tab-panel" hidden></section><section id="records" class="tab-panel" hidden></section>
-  <footer class="camp-footer"><button id="help"><span aria-hidden="true">?</span> 操作指南</button><div class="release-meta"><small>非官方同人游戏 · 经典美术 © Blizzard Entertainment</small><a href="https://github.com/holynova/warcraft-iii-survivors" target="_blank" rel="noopener noreferrer">GitHub 源码</a><small class="release-version">v1.2.2</small></div></footer>
+  <footer class="camp-footer"><button id="help"><span aria-hidden="true">?</span> 操作指南</button><div class="release-meta"><small>非官方同人游戏 · 经典美术 © Blizzard Entertainment</small><a href="https://github.com/holynova/warcraft-iii-survivors" target="_blank" rel="noopener noreferrer">GitHub 源码</a><small class="release-version">v1.3.0</small></div></footer>
 </main>
 <section id="field" hidden aria-label="战场">
   <canvas id="arena" aria-label="使用方向键、WASD 或拖动来移动英雄"></canvas>

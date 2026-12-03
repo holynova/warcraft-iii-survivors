@@ -1,9 +1,21 @@
+import {rosterSkills} from './roster.js';
+
+export const factions=['人类联盟','兽人部落','暗夜精灵','亡灵天灾','中立酒馆'];
+const hero=(id,name,en,faction,role,hp,speed,range,color,pool,description,art=id+'-icon')=>
+  ({id,name,en,faction:factions[faction],role,hp,speed,range,color,pool,description,art,signature:pool[0]});
 export const heroes = [
-  {id:'paladin', name:'圣骑士', en:'Paladin', faction:'人类联盟', art:'arthas', signature:'holy', pool:['holy','armor','divineShield'], hp:135, speed:144, color:'#ffda7b', role:'近身坚守', description:'用圣光重击身边的亡灵。生命最为充足，适合守住泉边的阵地。'},
-  {id:'farseer', name:'先知', en:'Far Seer', faction:'兽人部落', art:'thrall', signature:'chain', pool:['chain','quake'], hp:105, speed:153, color:'#80dcff', role:'连锁清场', description:'闪电会从一个敌人跳向另一个敌人。让怪群聚拢，可以打出更多连锁。'},
-  {id:'priestess', name:'月之女祭司', en:'Priestess of the Moon', faction:'暗夜精灵', art:'sentinel', signature:'arrow', pool:['arrow','stars','trueshot'], hp:95, speed:165, color:'#d3adff', role:'远程游击', description:'骑乘白虎射出穿透箭矢。边走边射，让追兵排成一线。'},
-  {id:'lich', name:'巫妖', en:'Lich', faction:'亡灵天灾', art:'lich-icon', signature:'nova', pool:['nova'], hp:105, speed:156, color:'#98daff', role:'冰霜控场', description:'向最近的敌人释放霜冻新星。让追兵聚在一起，冰爆能冻住更大一群。'},
-  {id:'dreadlord', name:'恐惧魔王', en:'Dreadlord', faction:'亡灵天灾', art:'dreadlord-icon', signature:'swarm', pool:['swarm'], hp:120, speed:155, color:'#c9ef80', role:'扇面清场', description:'朝最近的敌人放出腐臭蜂群。拉开距离，让蜂群穿过整列追兵。'}
+  hero('paladin','圣骑士','Paladin',0,'近身坚守',135,144,112,'#ffda7b',['holy','armor','divineShield','resurrection'],'用圣光重击身边的亡灵。圣盾术和复活让他能守住泉边阵地。','arthas'),
+  hero('mountainking','山丘之王','Mountain King',0,'近战眩晕',153,151,83,'#f9ca8a',['clap','stormBolt','bash','avatar'],'擅长震退近身敌群。用风暴之锤打晕远处的施法者。'),
+  hero('farseer','先知','Far Seer',1,'连锁清场',105,153,239,'#80dcff',['chain','quake','feralSpirit','farSight'],'聚拢敌群以提高闪电链收益，幽灵狼能替你追击远处敌人。','thrall'),
+  hero('chieftain','牛头人酋长','Tauren Chieftain',1,'破阵与复生',148,153,210,'#e7b47a',['shockwave','warStomp','endurance','reincarnation'],'绕着敌群移动，把敌人拉成直线，再用冲击波贯穿整列。'),
+  hero('priestess','月之女祭司','Priestess of the Moon',2,'远程游击',95,165,194,'#d3adff',['arrow','stars','trueshot','scout'],'边走边射，让追兵排成一线。猫头鹰能揭示敌群并引导水晶。','sentinel'),
+  hero('demonhunter','恶魔猎手','Demon Hunter',2,'贴身灼烧',137,170,95,'#a2ed84',['immolation','manaBurn','evasion','metamorphosis'],'在献祭火圈边缘与敌人周旋，变身后能攻击远处的敌人。'),
+  hero('lich','巫妖','Lich',3,'冰霜控场',105,156,206,'#98daff',['nova','frostArmor','decay','darkRitual'],'用冰爆拖住追兵，让他们留在死亡凋零的范围内。'),
+  hero('dreadlord','恐惧魔王','Dreadlord',3,'扇面清场',120,155,278,'#c9ef80',['swarm','sleep','vampiric','inferno'],'拉开距离，让蜂群穿过整列追兵，或召下地狱火打散包围。'),
+  hero('darkranger','黑暗游侠','Dark Ranger',4,'穿透与召唤',108,169,224,'#cc9de6',['blackArrow','silence','lifeDrain','charm'],'用黑暗之箭让倒下的敌人成为援军，沉默能打断施法者。'),
+  hero('seawitch','娜迦海巫','Naga Sea Witch',4,'闪电与冰控',110,154,205,'#a9eaff',['forkedLightning','frostArrows','manaShield','tornado'],'闪电同时攻击多个目标，冰箭与旋风可以拖住追兵。'),
+  hero('pitlord','深渊领主','Pit Lord',4,'火雨与削弱',155,151,198,'#ffab69',['rainOfFire','howl','cleave','doom'],'用火焰雨压住敌群，敌人靠近时以恐怖嚎叫削弱他们。'),
+  hero('firelord','火焰领主','Firelord',4,'灼烧与连爆',114,160,202,'#ffb486',['soulBurn','incinerate','lavaSpawn','volcano'],'先用灵魂燃烧削弱敌人，再让焚化爆炸向密集敌群扩散。')
 ];
 export const missions = [
   {id:'march', numeral:'I', name:'洛丹伦之围', en:'The Siege of Lordaeron', region:'洛丹伦', map:'lordaeron', boss:'lich', duration:180, pressure:1.12, faction:'东部王国', tagline:'亡灵天灾已越过城郊。借生命之泉补给，撑过三波攻势，击败巫妖。', color:'#e2b86f', pin:[51,28], units:['skeleton','ghoul','necromancer','abomination']},
@@ -24,19 +36,25 @@ export const skills = {
   holy:{name:'圣光术',icon:'holybolt',type:'范围',color:'#ffe08c',detail:'圣光击中最近的敌人，并灼伤它周围的目标。',growth:'增加伤害与溅射半径'},
   chain:{name:'闪电链',icon:'chainlightning',type:'连锁',color:'#8fdfff',detail:'电弧从最近的敌人连续跳向附近目标。',growth:'增加伤害，每两级多跳一次'},
   quake:{name:'地震',icon:'earthquake',type:'地面',color:'#d9b687',detail:'在最近的敌人处引发地震，连续震伤并减速范围内的敌人。',growth:'增加伤害与地震半径'},
-  lightningShield:{name:'闪电护盾',type:'中立',color:'#a9e5ff',detail:'在英雄身边形成随身电场，连续伤害贴近的敌人。',growth:'增加伤害与电场半径'},
+  lightningShield:{name:'闪电护盾',glyph:'ϟ',type:'中立',color:'#a9e5ff',detail:'在英雄身边形成随身电场，连续伤害贴近的敌人。',growth:'增加伤害与电场半径'},
+  ensnare:{name:'诱捕',glyph:'网',type:'控制',color:'#f2d9a1',detail:'用网定住最近的一名普通敌人。被网住的敌人仍可攻击。',growth:'延长定身时间并缩短施法间隔'},
   arrow:{name:'灼热之箭',icon:'searingarrows',type:'穿透',color:'#ffb36c',detail:'向追兵射出火箭，对沿途的敌人造成伤害。',growth:'增加伤害、穿透与箭矢数量'},
   divineShield:{name:'圣盾术',icon:'divineshield',type:'防御',color:'#ffe798',passive:true,detail:'一次受伤使生命降至三分之一或更低时，短暂无敌。',growth:'延长无敌时间并缩短冷却'},
   trueshot:{name:'强击光环',icon:'trueshot',type:'辅助',color:'#d0dea6',passive:true,detail:'提高灼热之箭的伤害。',growth:'提高箭矢伤害加成'},
-  nova:{name:'霜冻新星',icon:'lich-icon',type:'冰霜',color:'#98daff',detail:'在最近的敌人处引爆冰霜，伤害并减速周围的敌人。',growth:'增加伤害与冰爆半径'},
-  swarm:{name:'腐臭蜂群',icon:'dreadlord-icon',type:'穿透',color:'#c9ef80',detail:'向敌群放出扇形蜂群，伤害飞行路径上的敌人。',growth:'增加伤害并缩短施法间隔'},
+  nova:{name:'霜冻新星',icon:'frostnova',type:'冰霜',color:'#98daff',detail:'在最近的敌人处引爆冰霜，伤害并减速周围的敌人。',growth:'增加伤害与冰爆半径'},
+  frostArmor:{name:'冰霜护甲',icon:'frostarmor',type:'防御',color:'#98daff',passive:true,detail:'减少受到的伤害，并使近身攻击者减速。',growth:'提高减伤比例并延长减速'},
+  decay:{name:'死亡凋零',icon:'deathanddecay',type:'地面',color:'#bd93ed',detail:'在敌人脚下留下凋零区域，五波伤害按敌人最大生命计算，对首领的单波基础伤害有上限。',growth:'提高每波伤害并扩大范围'},
+  swarm:{name:'腐臭蜂群',icon:'carrionswarm',type:'穿透',color:'#c9ef80',detail:'向敌群放出扇形蜂群，伤害飞行路径上的敌人。',growth:'增加伤害并缩短施法间隔'},
+  sleep:{name:'睡眠',icon:'sleep',type:'控制',color:'#d7b9ff',detail:'催眠最近的普通敌人并打断蓄力。受到伤害会醒来。',growth:'延长睡眠并缩短施法间隔'},
   storm:{name:'暴风雪',icon:'blizzard',type:'冰霜',color:'#a3ddff',detail:'在敌群中降下寒冰，造成范围伤害并减速。',growth:'扩大冰区、增加伤害'},
   clap:{name:'雷霆一击',icon:'thunderclap',type:'近战',color:'#ffcb82',detail:'震击英雄周围的敌人，将它们推开。',growth:'扩大震击半径，增强击退'},
   stars:{name:'群星坠落',icon:'starfall',type:'多重',color:'#cfafff',detail:'星光同时落在多个敌人身上。',growth:'增加伤害与命中目标数'},
   armor:{name:'专注光环',icon:'devotion',type:'防御',color:'#ffda9c',passive:true,detail:'生命上限增加 22，恢复 32 点生命。',growth:'再次增加生命上限并恢复'},
   aura:{name:'辉煌光环',icon:'brilliance',type:'辅助',color:'#a4cfff',passive:true,detail:'所有法术的施法间隔缩短，经验吸附范围扩大。',growth:'施法加快，吸附范围继续扩大'}
+,
+  ...rosterSkills
 };
-export const neutralSkills=['lightningShield'];
+export const neutralSkills=['lightningShield','ensnare'];
 export const NEUTRAL_CHANCE=.10;
 export const MAX_RANK=5;
 export const MAX_SKILLS=6;

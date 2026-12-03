@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Battle} from '../src/simulation.js';
-import {beasts,heroes,missions,MAX_RANK,MAX_SKILLS,NEUTRAL_CHANCE} from '../src/content.js';
+import {beasts,factions,heroes,missions,skills,MAX_RANK,MAX_SKILLS,NEUTRAL_CHANCE,neutralSkills} from '../src/content.js';
 import {draftSkills,canDraft} from '../src/draft.js';
-import {upgradeDescription, spellStats} from '../src/skills.js';
+import {upgradeDescription, spellStats, frostArmorStats, sleepStats, ensnareStats} from '../src/skills.js';
 import {openRecords} from '../src/records.js';
-import {tickGround} from '../src/talents.js';
+import {tickGround,nextPulseRadius} from '../src/talents.js';
 
 function duel(kind,hero){
   const b=new Battle(hero);b.enemies=[];b.ranks={};b.spawnIn=999;b.props=[];
@@ -213,13 +213,173 @@ test('old history and records from two open sessions survive changes to preferen
 test('storage failure keeps the run accessible for the session',()=>{
   const store=openRecords(undefined);assert.equal(store.append(run),false);assert.deepEqual(store.list(),[run]);
 });
-test('draft keeps each existing hero within their own skill pool',()=>{
-  const expected={paladin:['holy','armor','divineShield'],farseer:['chain','quake'],priestess:['arrow','stars','trueshot'],lich:['nova'],dreadlord:['swarm']};
+test('Frost Armor reduces damage and roots melee attackers at rank 3',()=>{
+  const {b,enemy}=duel('skeleton',heroes.find(h=>h.id==='lich'));
+  b.ranks.frostArmor=3;
+  const {reduction}=frostArmorStats(3);
+  const full=b.player.hp;
+  b.hurtPlayer(50,'necromancer','暗影弹');
+  assert.equal(b.player.hp,full-50*(1-reduction/100));
+  assert.equal(enemy.slow,0);
+  b.invincible=0;
+  enemy.x=b.player.x+15;enemy.y=b.player.y;
+  b.tick(1/60);
+  assert.ok(enemy.slow>0&&enemy.root>0);
+});
+
+test('rank 5 Frost Armor spreads chill once per cooldown',()=>{
+  const {b,enemy}=duel('skeleton',heroes.find(h=>h.id==='lich'));
+  b.ranks.frostArmor=5;
+  const nearby=b.spawn('ghoul',60,0);
+  const far=b.spawn('ghoul',110,0);
+  b.hurtPlayer(1,enemy.kind,'近身攻击',enemy);
+  assert.ok(nearby.slow>0);
+  assert.equal(far.slow,0);
+  assert.equal(b.effects.filter(f=>f.type==='nova').length,1);
+  b.invincible=0;
+  b.hurtPlayer(1,enemy.kind,'近身攻击',enemy);
+  assert.equal(b.effects.filter(f=>f.type==='nova').length,1);
+  b.invincible=0;b.t=4;
+  b.hurtPlayer(1,enemy.kind,'近身攻击',enemy);
+  assert.equal(b.effects.filter(f=>f.type==='nova').length,2);
+});
+
+test('Sleep skips bosses, interrupts a windup and stops contact attacks until damage wakes the target',()=>{
+  const {b,enemy}=duel('necromancer',heroes.find(h=>h.id==='dreadlord'));
+  const boss=b.spawn('lich',55,0);
+  enemy.x=b.player.x+16;enemy.y=b.player.y;
+  b.planAttack(enemy);
+  const interrupted=b.hazards[0];
+  assert.equal(b.cast('sleep',3),sleepStats(3).interval);
+  assert.equal(boss.sleep,undefined);
+  assert.equal(b.hazards.length,0);
+  b.release(interrupted);
+  assert.equal(b.shots.length,0);
+  const hp=b.player.hp;
+  b.tick(1/60);
+  assert.equal(b.player.hp,hp);
+  b.hurtEnemy(enemy,1,'#fff');
+  assert.equal(enemy.sleep,null);
+  assert.ok(enemy.slow>0);
+  b.tick(1/60);
+  assert.ok(b.player.hp<hp);
+});
+
+test('rank 5 Sleep spreads only once and expiry does not spread it',()=>{
+  const {b,enemy}=duel('skeleton',heroes.find(h=>h.id==='dreadlord'));
+  const nearby=b.spawn('ghoul',200,Math.PI);
+  const far=b.spawn('ghoul',273,Math.PI);
+  b.cast('sleep',5);
+  assert.equal(enemy.sleep.until,sleepStats(5).duration);
+  b.hurtEnemy(enemy,1,'#fff');
+  assert.equal(nearby.sleep.until,sleepStats(5).duration/2);
+  b.hurtEnemy(nearby,1,'#fff');
+  assert.equal(far.sleep,undefined);
+  b.cast('sleep',5);
+  const x=enemy.x;
+  b.t=enemy.sleep.until;
+  b.tick(1/60);
+  assert.ok(enemy.x>x);
+  assert.equal(nearby.sleep,null);
+});
+
+test('Ensnare stops movement without interrupting attacks and skips bosses',()=>{
+  const {b,enemy}=duel('necromancer');
+  const boss=b.spawn('lich',55,0);
+  b.planAttack(enemy);
+  const [windup]=b.hazards;
+  const hp=enemy.hp,x=enemy.x,y=enemy.y;
+  assert.equal(b.cast('ensnare',1),ensnareStats(1).interval);
+  assert.equal(boss.net,undefined);
+  assert.equal(b.cast('ensnare',1),.10);
+  b.hurtEnemy(enemy,10,'#fff');
+  assert.equal(enemy.hp,hp-10);
+  step(b,.3);
+  assert.deepEqual([enemy.x,enemy.y],[x,y]);
+  b.release(windup);
+  assert.equal(b.shots.length,1);
+  b.hazards=[];
+  b.t=enemy.net.until;
+  b.player.x=enemy.x+55;
+  b.tick(1/60);
+  assert.notEqual(enemy.x,x);
+});
+
+test('Ensnare adds temporary exposure at rank 3 and nets up to three enemies at rank 5',()=>{
+  const {b,enemy}=duel('ghoul');
+  const nearest=b.spawn('ghoul',171,Math.PI);
+  const next=b.spawn('ghoul',198,Math.PI);
+  const spare=b.spawn('ghoul',215,Math.PI);
+  const far=b.spawn('ghoul',275,Math.PI);
+  const boss=b.spawn('lich',160,Math.PI);
+  b.cast('ensnare',3);
+  assert.equal(nearest.net,undefined);
+  const hp=enemy.hp;
+  b.hurtEnemy(enemy,10,'#fff');
+  assert.ok(Math.abs(enemy.hp-(hp-12.2))<1e-9);
+  b.t=enemy.net.until;
+  const after=enemy.hp;
+  b.hurtEnemy(enemy,10,'#fff');
+  assert.equal(enemy.hp,after-10);
+  b.cast('ensnare',5);
+  for(const target of [enemy,nearest,next])assert.equal(target.net.until,b.t+ensnareStats(5).duration);
+  for(const target of [spare,far,boss])assert.equal(target.net,undefined);
+});
+
+test('Death and Decay stays in place and deals five pulses of max health damage with a boss cap',()=>{
+  const {b,enemy}=duel('ghoul',heroes.find(h=>h.id==='lich'));
+  const boss=b.spawn('deathknight',185,Math.PI);
+  const stats=spellStats('decay',1,b.hero.signature,0);
+  b.cast('decay',1);
+  const [zone]=b.zones;
+  enemy.hp=enemy.maxHp*.75;
+  const health=enemy.hp,bossHealth=boss.hp;
+  b.player.x+=80;
+  for(let i=1;i<=5;i++){
+    tickGround(b,zone.interval);
+    assert.ok(Math.abs(health-enemy.hp-i*enemy.maxHp*stats.maxHpPercent/100)<1e-9);
+    assert.ok(Math.abs(bossHealth-boss.hp-i*stats.damage)<1e-9);
+  }
+  assert.equal(enemy.slow,0);
+  assert.equal(b.zones.length,0);
+});
+
+test('Death and Decay slows at rank 3 and telegraphs the wider final pulse at rank 5',()=>{
+  for(const rank of [3,5]){
+    const {b,enemy}=duel('ghoul',heroes.find(h=>h.id==='lich'));
+    const edge=b.spawn('ghoul',250,Math.PI);
+    const health=edge.hp;
+    b.cast('decay',rank);
+    const [zone]=b.zones;
+    for(let i=0;i<4;i++)tickGround(b,zone.interval);
+    assert.ok(enemy.slow>0);
+    assert.equal(edge.hp,health);
+    assert.equal(nextPulseRadius(zone),zone.radius*(rank===5?1.45:1));
+    tickGround(b,zone.interval);
+    assert.equal(edge.hp<health,rank===5);
+    assert.equal(edge.slow>0,rank===5);
+  }
+});
+
+test('all twelve heroes have four personal skills and their factions have the expected size',()=>{
+  const expected={
+    paladin:['holy','armor','divineShield','resurrection'],mountainking:['clap','stormBolt','bash','avatar'],
+    farseer:['chain','quake','feralSpirit','farSight'],chieftain:['shockwave','warStomp','endurance','reincarnation'],
+    priestess:['arrow','stars','trueshot','scout'],demonhunter:['immolation','manaBurn','evasion','metamorphosis'],
+    lich:['nova','frostArmor','decay','darkRitual'],dreadlord:['swarm','sleep','vampiric','inferno'],
+    darkranger:['blackArrow','silence','lifeDrain','charm'],seawitch:['forkedLightning','frostArrows','manaShield','tornado'],
+    pitlord:['rainOfFire','howl','cleave','doom'],firelord:['soulBurn','incinerate','lavaSpawn','volcano']
+  };
+  assert.deepEqual(factions.map(f=>heroes.filter(hero=>hero.faction===f).length),[2,2,2,2,4]);
   assert.deepEqual(Object.fromEntries(heroes.map(h=>[h.id,h.pool])),expected);
+  assert.equal(new Set(heroes.flatMap(hero=>hero.pool)).size,48);
+  assert.ok(heroes.every(hero=>hero.pool.every(key=>!neutralSkills.includes(key))));
   for(const hero of heroes){
     for(const value of [.1,.9]){
       const ranks={[hero.signature]:1};
-      assert.deepEqual(new Set(draftSkills(hero,ranks,()=>value)),new Set(expected[hero.id]));
+      const offer=draftSkills(hero,ranks,()=>value);
+      assert.equal(offer.length,3);
+      assert.ok(offer.every(key=>hero.pool.includes(key)));
       ranks[hero.signature]=MAX_RANK;
       assert.ok(!draftSkills(hero,ranks,()=>value).includes(hero.signature));
     }
@@ -232,19 +392,85 @@ test('draft keeps each existing hero within their own skill pool',()=>{
 test('new neutral skills have one rare slot after personal skills and respect the six-skill cap',()=>{
   for(const hero of heroes){
     const ranks={[hero.signature]:1};
-    assert.deepEqual(new Set(draftSkills(hero,ranks,()=>NEUTRAL_CHANCE)),new Set(hero.pool));
+    assert.ok(draftSkills(hero,ranks,()=>NEUTRAL_CHANCE).every(key=>hero.pool.includes(key)));
     const rare=draftSkills(hero,ranks,()=>NEUTRAL_CHANCE-.001);
     assert.equal(rare.length,Math.min(hero.pool.length,2)+1);
     assert.ok(rare.slice(0,-1).every(key=>hero.pool.includes(key)));
     assert.equal(rare.at(-1),'lightningShield');
     const full={holy:1,armor:1,chain:1,arrow:1,stars:1,quake:1};
-    assert.ok(!draftSkills(hero,full,()=>0).includes('lightningShield'));
+    assert.ok(draftSkills(hero,full,()=>0).every(key=>hero.pool.includes(key)));
     delete full.stars;
     full.lightningShield=1;
     assert.equal(draftSkills(hero,full,()=>.99).at(-1),'lightningShield');
     full.lightningShield=MAX_RANK;
-    assert.ok(!draftSkills(hero,full,()=>0).includes('lightningShield'));
+    assert.ok(draftSkills(hero,full,()=>0).every(key=>hero.pool.includes(key)));
   }
+  const hero={pool:['holy']};
+  const rolls=[.01,.99];
+  assert.deepEqual(draftSkills(hero,{holy:1},()=>rolls.shift()),['holy','ensnare']);
+  assert.deepEqual(draftSkills(hero,{holy:1,lightningShield:1},()=>.01),['holy','ensnare']);
+  assert.deepEqual(draftSkills(hero,{holy:1,lightningShield:1},()=>.99),['holy','lightningShield']);
+});
+
+test('every active skill executes at ranks 1, 3 and 5 through the battle loop',()=>{
+  for(const hero of heroes)for(const key of hero.pool)for(const rank of [1,3,5]){
+    const {b,enemy}=duel('abomination',hero);
+    const detail=upgradeDescription(key,{...b,ranks:{[key]:rank-1}});
+    assert.ok(detail.length>12,hero.id+': '+key);
+    if(rank>=3)assert.match(detail,/质变/);
+    if(skills[key].passive)continue;
+    enemy.x=b.player.x-79;enemy.hp=enemy.maxHp=800;
+    b.player.hp-=20;
+    b.spawn('necromancer',95,.58);
+    b.spawn('skeleton',130,2.86);
+    b.corpses.push({x:enemy.x,y:enemy.y-17,kind:key==='resurrection'?'footman':'skeleton',until:12});
+    assert.ok(b.cast(key,rank)>.16,hero.id+': '+key);
+    step(b,2.8);
+    assert.ok(b.enemies.every(unit=>Number.isFinite(unit.hp)),hero.id+': '+key);
+  }
+});
+
+test('Resurrection brings back friendly footmen and leaves enemy remains alone',()=>{
+  const {b}=duel('skeleton',heroes.find(h=>h.id==='paladin'));
+  b.corpses=[{x:400,y:270,kind:'footman',until:Infinity},{x:400,y:245,kind:'skeleton',until:12}];
+  assert.ok(b.cast('resurrection',1)>.16);
+  assert.deepEqual(b.allies.map(ally=>ally.key),['footman']);
+  assert.deepEqual(b.corpses.map(corpse=>corpse.kind),['skeleton']);
+  step(b,4.4);
+  assert.deepEqual(b.corpses.map(corpse=>corpse.kind),['skeleton','footman']);
+});
+
+test('Doom follows its moving target while leaving nearby enemies unharmed',()=>{
+  const {b,enemy}=duel('abomination',heroes.find(h=>h.id==='pitlord'));
+  const bystander=b.spawn('ghoul',161,Math.PI),health=bystander.hp;
+  b.cast('doom',3);
+  enemy.x+=100;
+  tickGround(b,.53);
+  assert.ok(enemy.hp<enemy.maxHp);
+  assert.equal(bystander.hp,health);
+  assert.ok(enemy.mutedUntil>b.t);
+});
+
+test('rank-one Incinerate blasts nearby units when a marked enemy dies',()=>{
+  const {b,enemy}=duel('skeleton',heroes.find(h=>h.id==='firelord'));
+  const neighbor=b.spawn('abomination',158,Math.PI);
+  enemy.hp=1;
+  b.cast('incinerate',1);
+  assert.ok(enemy.hp<=0);
+  assert.ok(neighbor.maxHp-neighbor.hp>skills.incinerate.stats(1).damage);
+});
+
+test('Reincarnation prevents one lethal hit until it cools down',()=>{
+  const {b,enemy}=duel('ghoul',heroes.find(h=>h.id==='chieftain'));
+  b.ranks.reincarnation=5;
+  b.hurtPlayer(b.player.hp,enemy.kind,'近身攻击',enemy);
+  assert.equal(b.mode,'playing');
+  assert.ok(Math.abs(b.player.hp/b.player.maxHp-.67)<1e-9);
+  assert.equal(b.invincible,2.5);
+  b.invincible=0;
+  b.t=3;
+  b.hurtPlayer(b.player.hp,enemy.kind,'近身攻击',enemy);
+  assert.equal(b.mode,'defeat');
 });
 
 test('version changes preserve records from heroes missing from the roster',()=>{

@@ -17,8 +17,9 @@ export function draftSkills(hero,ranks,random){
   const personal=shuffled(hero.pool.filter(key=>canDraft(ranks,key)),random);
   const eligible=neutralSkills.filter(key=>!hero.pool.includes(key)&&canDraft(ranks,key));
   const learned=eligible.filter(key=>ranks[key]);
-  if(!learned.length&&(!eligible.length||random()>=NEUTRAL_CHANCE))return personal.slice(0,3);
-  const available=learned.length?learned:eligible;
+  const unlearned=eligible.filter(key=>!ranks[key]);
+  const available=unlearned.length&&random()<NEUTRAL_CHANCE?unlearned:learned;
+  if(!available.length)return personal.slice(0,3);
   const choice=available.length===1?available[0]:available[Math.floor(random()*available.length)];
   return [...personal.slice(0,2),choice];
 }

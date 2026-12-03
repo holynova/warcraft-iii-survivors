@@ -2,7 +2,7 @@
 
 # 魔兽幸存者 · Warcraft III Survivors
 
-浏览器单人生存游戏。选择五位英雄之一，在三场战役中迎击敌潮并击败首领。可玩技能与部分首领招式使用预渲染的经典版特效。
+浏览器单人生存游戏。选择十二位英雄之一，在三场战役中迎击敌潮并击败首领。可玩技能与部分首领招式使用预渲染的经典版特效。
 
 <p align="center">
   <a href="https://xiaosang.cc/warcraft-iii-survivors/">在线试玩</a>
@@ -13,11 +13,26 @@
 
 <p align="center"><a href="https://xiaosang.cc/warcraft-iii-survivors/"><img src="./media/qr.png" width="150" alt="扫码打开魔兽幸存者在线试玩"></a></p>
 
-本地单人幸存者游戏 v1.2.2。用浏览器打开 [魔兽幸存者.html](./魔兽幸存者.html) 即可开始。这个文件包含程序、地图、单位动画、技能特效和图标，可以单独复制到另一台电脑。战斗与读档均可离线运行。
+本地单人幸存者游戏 v1.3.0。用浏览器打开 [魔兽幸存者.html](./魔兽幸存者.html) 即可开始。这个文件包含程序、地图、单位动画、技能特效和图标，可以单独复制到另一台电脑。战斗与读档均可离线运行。
 
 ## 出征
 
-圣骑士可用圣光术、专注光环和圣盾术，先知使用闪电链和地震，月之女祭司可用灼热之箭、群星坠落和强击光环，巫妖使用霜冻新星，恐惧魔王使用腐臭蜂群。专属技能优先出现，角色还有空位时，每次升级有 10% 概率出现一项新的中立技能。中立池首项是闪电护盾，学会后可以继续升级。每局最多拥有 6 项技能，技能达到 3 级和 5 级时获得质变。
+| 阵营 | 英雄 | 专属技能 |
+| --- | --- | --- |
+| 人类联盟 | 圣骑士 | 圣光术、专注光环、圣盾术、复活 |
+| 人类联盟 | 山丘之王 | 雷霆一击、风暴之锤、重击、天神下凡 |
+| 兽人部落 | 先知 | 闪电链、地震、野兽幽魂、透视 |
+| 兽人部落 | 牛头人酋长 | 冲击波、战争践踏、耐久光环、重生 |
+| 暗夜精灵 | 月之女祭司 | 灼热之箭、群星坠落、强击光环、侦察 |
+| 暗夜精灵 | 恶魔猎手 | 献祭、法力燃烧、闪避、变身 |
+| 亡灵天灾 | 巫妖 | 霜冻新星、冰霜护甲、死亡凋零、黑暗仪式 |
+| 亡灵天灾 | 恐惧魔王 | 腐臭蜂群、睡眠、吸血光环、地狱火 |
+| 中立酒馆 | 黑暗游侠 | 黑暗之箭、沉默魔法、生命汲取、符咒 |
+| 中立酒馆 | 娜迦海巫 | 叉状闪电、冰箭、魔法护盾、龙卷风 |
+| 中立酒馆 | 深渊领主 | 火焰雨、恐怖嚎叫、分裂攻击、末日 |
+| 中立酒馆 | 火焰领主 | 灵魂燃烧、焚化、熔岩怪、火山爆发 |
+
+中立池提供闪电护盾和诱捕。专属技能优先出现，每次升级至多给一个中立选项。有空位且仍有未学会的中立技能时，每次升级合计有 10% 概率出现一项新中立技能，其余时候可强化已学会的中立技能。每局最多拥有 6 项技能，技能达到 3 级和 5 级时获得质变。技能随远征自动施放。透视会让敌人更易受伤，黑暗仪式献祭残魂可以缩短其他技能的冷却。
 
 键盘用 WASD 或方向键移动，触屏在战场上按住拖动。英雄自动施法，靠近蓝色水晶吸收经验。点击或按 1–3 选择升级。
 
@@ -40,9 +55,9 @@
 在本目录运行以下命令。构建会同时更新供目录入口使用的 `build/game.js`、静态预览目录 `dist/` 和可携带的单文件。
 
 ```sh
-npm ci
-npm test
-npm run build
+pnpm install
+pnpm test
+pnpm run build:subpath
 ```
 
 测试覆盖升级选择、回血冷却、首领预警与命中、胜负先后、旧存档与跨页面战绩，以及各英雄在三张地图上的完整对局。v1.1.0 的修复明细、浏览器实测与截图见 [审核记录](./审核记录.md)。打开 [index.html](./index.html) 可以试玩目录版。要在同一局域网的手机上试玩，可在本目录运行 `python3 -m http.server 8080`，再用手机浏览器访问电脑的局域网地址和该端口。
@@ -53,14 +68,16 @@ npm run build
 
 ```sh
 uv run --with pillow --with numpy --with pymupdf python tools/prepare_art.py /path/to/art-cache
-npm run build
+pnpm run build:subpath
 ```
 
+
+只重建英雄与技能图标时，可运行同一条素材命令并加上 `--roster-only`，无需手册。原图地址维护在 [roster-art.json](./tools/roster-art.json) 中。
 
 要单独重建技能特效，在缓存目录中安装转换器，然后生成离线取帧页面。
 
 ```sh
-npm install --prefix /path/to/spell-cache war3-model@4.0.1 gl-matrix@3.4.4
+pnpm --dir /path/to/spell-cache add war3-model@4.0.1 gl-matrix@3.4.4
 python3 tools/spell-art/prepare.py /path/to/spell-cache
 ```
 
@@ -68,5 +85,5 @@ python3 tools/spell-art/prepare.py /path/to/spell-cache
 
 ```sh
 uv run --with 'pillow>=12.1' python tools/spell-art/pack.py /path/to/spell-cache/spell-frames.json
-npm run build
+pnpm run build:subpath
 ```

@@ -2,7 +2,7 @@
 
 # Warcraft III Survivors
 
-An unofficial, single-player browser survival game. Choose one of five heroes, fight through waves in three campaigns, and defeat each boss. Playable skills and some boss attacks use pre-rendered effects from the classic game.
+An unofficial, single-player browser survival game. Choose one of twelve heroes, fight through waves in three campaigns, and defeat each boss. Playable skills and some boss attacks use pre-rendered effects from the classic game.
 
 <p align="center">
   <a href="https://xiaosang.cc/warcraft-iii-survivors/">Play online</a>
@@ -13,7 +13,7 @@ An unofficial, single-player browser survival game. Choose one of five heroes, f
 
 <p align="center"><a href="https://xiaosang.cc/warcraft-iii-survivors/"><img src="./media/qr.png" width="150" alt="Scan to play Warcraft III Survivors"></a></p>
 
-The standalone file [魔兽幸存者.html](./魔兽幸存者.html) contains the game code, maps, classic unit art, spell effects and icons. Open it directly in a browser for offline play. Game progress and the latest 40 results are stored in the current browser.
+The v1.3.0 standalone file [魔兽幸存者.html](./魔兽幸存者.html) contains the game code, maps, classic unit art, spell effects and icons. Open it directly in a browser for offline play. Game progress and the latest 40 results are stored in the current browser.
 
 ## Campaigns and heroes
 
@@ -23,7 +23,22 @@ The standalone file [魔兽幸存者.html](./魔兽幸存者.html) contains the 
 | Ashenvale Night | 4 minutes | The Dreadlord fires a cone of Carrion Swarm |
 | Requiem at the Frozen Throne | 5 minutes | The Death Knight charges along a marked lane |
 
-The Paladin uses Holy Light, Devotion Aura and Divine Shield. The Far Seer uses Chain Lightning and Earthquake. The Priestess of the Moon uses Searing Arrows, Starfall and Trueshot Aura. The Lich uses Frost Nova and the Dreadlord uses Carrion Swarm. Personal skills appear first. Each upgrade has a 10% chance to offer a new neutral skill while there is room in the six-skill loadout. Lightning Shield is the first neutral skill and can be upgraded once learned. The survival mode adds evolutions at ranks 3 and 5.
+| Faction | Hero | Personal skills |
+| --- | --- | --- |
+| Human | Paladin | Holy Light, Devotion Aura, Divine Shield, Resurrection |
+| Human | Mountain King | Thunder Clap, Storm Bolt, Bash, Avatar |
+| Orc | Far Seer | Chain Lightning, Earthquake, Feral Spirit, Far Sight |
+| Orc | Tauren Chieftain | Shockwave, War Stomp, Endurance Aura, Reincarnation |
+| Night Elf | Priestess of the Moon | Searing Arrows, Starfall, Trueshot Aura, Scout |
+| Night Elf | Demon Hunter | Immolation, Mana Burn, Evasion, Metamorphosis |
+| Undead | Lich | Frost Nova, Frost Armor, Death and Decay, Dark Ritual |
+| Undead | Dreadlord | Carrion Swarm, Sleep, Vampiric Aura, Inferno |
+| Neutral | Dark Ranger | Black Arrow, Silence, Life Drain, Charm |
+| Neutral | Naga Sea Witch | Forked Lightning, Frost Arrows, Mana Shield, Tornado |
+| Neutral | Pit Lord | Rain of Fire, Howl of Terror, Cleaving Attack, Doom |
+| Neutral | Firelord | Soul Burn, Incinerate, Lava Spawn, Volcano |
+
+The neutral pool contains Lightning Shield and Ensnare. Personal skills appear first and each upgrade can offer one neutral choice. With room in the six-skill loadout, the total chance of offering a new neutral skill is 10% per upgrade. The same slot can otherwise offer upgrades to a learned neutral skill. Survival mode adds evolutions at ranks 3 and 5.
 
 Heroes cast automatically. Move with WASD, arrow keys, or a drag on touch screens. Collect blue crystals to level up and select an upgrade. Defeat the boss to clear a campaign. Press Esc, P, or the pause button to pause.
 
@@ -35,12 +50,12 @@ Chain Lightning, Searing Arrows, Frost Nova and Carrion Swarm use classic models
 
 ## Run and build locally
 
-Requires Node.js and npm. Install the locked dependency set, then run the existing tests and build:
+Use Node.js and pnpm to install dependencies, run the tests and build the subpath.
 
 ```sh
-npm ci
-npm test
-npm run build
+pnpm install
+pnpm test
+pnpm run build:subpath
 ```
 
 The build updates `build/game.js`, produces a static site in `dist/`, and rebuilds the offline file. You can serve `dist/` for a local browser preview.

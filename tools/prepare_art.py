@@ -18,8 +18,10 @@ MANUAL = "https://ftp.blizzard.com/pub/misc/Warcraft%20III%20Manual.pdf"
 # The spell atlas is rebuilt separately from original game models.
 ledger_file = OUT / "sources.json"
 previous = json.loads(ledger_file.read_text()) if ledger_file.is_file() else {}
-ledger = {k: v for k, v in previous.items() if k == "classic-spells.webp"}
-atlas = {}
+roster_only = "--roster-only" in sys.argv[2:]
+atlas_file = ROOT / "src" / "atlas.js"
+ledger = dict(previous) if roster_only else {k: v for k, v in previous.items() if k == "classic-spells.webp"}
+atlas = json.loads(atlas_file.read_text().removeprefix("export const atlas = ").strip().removesuffix(";")) if roster_only else {}
 
 def record(name, url, operation):
     ledger[name] = {"source": url, "processing": operation}
@@ -62,6 +64,12 @@ for race,names in units.items():
 for race,names in spells.items():
     jobs.extend((key,race+"/spells/"+key+".gif","icon") for key in names)
 jobs.extend((k,v,"prop") for k,v in props.items())
+extra = json.loads((ROOT / "tools" / "roster-art.json").read_text())
+if roster_only:
+    jobs = []
+for key, path in extra.items():
+    animated = "/animations/" in path or key == "doomguard"
+    jobs.append((key, path, "unit" if animated else "icon"))
 
 def prepare(job):
     key,path,kind=job
@@ -88,6 +96,14 @@ def prepare(job):
     record(key+".webp",GUIDE+path,{"unit":"取样、黑底去背、排帧","prop":"去背、裁切","icon":"首帧转码"}[kind])
 
 with ThreadPoolExecutor(8) as pool: list(pool.map(prepare,jobs))
+
+def write_indexes():
+    atlas_file.write_text("export const atlas = "+json.dumps(dict(sorted(atlas.items())),indent=2)+";\n")
+    ledger_file.write_text(json.dumps(dict(sorted(ledger.items())),ensure_ascii=False,indent=2)+"\n")
+
+if roster_only:
+    write_indexes()
+    sys.exit()
 
 doc=pymupdf.open(CACHE/"manual.pdf")
 from io import BytesIO
@@ -188,5 +204,4 @@ for i,key in enumerate(["march","grove","frost"]):
             draw.line(corners[:2],fill=(188,185,153,139),width=1)
     img.save(OUT/(key+".webp"),quality=85,method=6)
     record(key+".webp",GUIDE+source,"原版战场草地取样；重新绘制道路、地表地形和配色");ledger[key+".webp"]["detailSource"]=GUIDE+path_source;ledger[key+".webp"]["terrainSample"]=GUIDE+surface
-(ROOT/"src"/"atlas.js").write_text("export const atlas = "+json.dumps(dict(sorted(atlas.items())),indent=2)+";\n")
-(OUT/"sources.json").write_text(json.dumps(dict(sorted(ledger.items())),ensure_ascii=False,indent=2)+"\n")
+write_indexes()

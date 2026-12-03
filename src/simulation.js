@@ -1,8 +1,9 @@
 import {canDraft,draftSkills} from './draft.js';
-import {areaHit,ground,tickGround,volley,swarm,quake,lightningShield} from './talents.js';
-import {spellStats, armorBonus, absorbRange, divineShieldStats} from './skills.js';
+import {areaHit,ground,tickGround,volley,swarm,quake,lightningShield,frostArmorHit,putToSleep,wakeEnemy,ensnare,deathAndDecay} from './talents.js';
+import {spellStats, armorBonus, absorbRange, divineShieldStats, frostArmorStats, sleepStats, ensnareStats} from './skills.js';
 import {HERO_RADIUS, CHARGE_TIME, MISSILE_SPEED, planHazards, advanceEnemy, distanceToSegment} from './attacks.js';
 import {beasts, heroes, missions, skills, world, spring, propsFor} from './content.js';
+import {rosterCasts,untargetedRosterSpells,fallenGuards,tickAllies,rosterShotHit,rosterBonusHit,rosterDamageTaken,rosterDeath,reincarnate,breakManaShield} from './hero-spells.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -19,10 +20,11 @@ export class Battle{
   constructor(hero=heroes[0],mission=missions[0],random=Math.random){
     this.hero=hero;this.mission=mission;this.random=random;this.props=propsFor(mission.id);
     this.player={x:800,y:650,hp:hero.hp,maxHp:hero.hp,face:1,moving:false};
-    this.enemies=[];this.gems=[];this.effects=[];this.shots=[];this.hazards=[];this.zones=[];this.ward=null;
+    this.enemies=[];this.gems=[];this.effects=[];this.shots=[];this.hazards=[];this.zones=[];this.allies=[];
+    this.corpses=hero.id==='paladin'?fallenGuards():[];this.ward=null;
     this.t=0;this.spawnIn=1.3;this.nextId=1;this.kills=0;this.level=1;this.xp=0;this.need=6;
     this.ranks={[hero.signature]:1};this.cooldowns={};this.invincible=0;this.springIn=0;this.armorIn=0;this.auraIn=0;
-    this.divine=null;this.divineIn=0;
+    this.divine=null;this.divineIn=0;this.frostArmorReadyAt=0;
     this.mode='playing';this.choices=[];this.bossEntered=false;this.phase=0;this.sounds=new Set();
     for(let i=0;i<8;i++)this.spawn(mission.units[0],132+i*17,TAU*i/8+.38);
   }
@@ -44,9 +46,11 @@ export class Battle{
     this.effects.push({type,x,y,...details,left:lifetime,life:lifetime});
   }
   hurtEnemy(e,amount,color){
-    if(this.mode!=='playing'||e.hp<=0)return;
-    amount*=e.exposed>0?1.22:1;
+    if(this.mode!=='playing'||e.hp<=0||amount<=0)return;
+    if(this.ranks.bash||this.ranks.vampiric||this.form)amount=rosterBonusHit(this,e,amount);
+    if(e.exposed>0||(e.net?.until>this.t&&e.net.exposes))amount*=1.22;
     e.hp-=amount;e.flash=.11;
+    if(amount>0&&e.sleep?.until>this.t)wakeEnemy(this,e);
     this.effect('number',e.x,e.y-beasts[e.kind].size*.65,{value:Math.round(amount),color,life:.58});
     if(e.hp>0)return;
     this.kills++;this.effect('fall',e.x,e.y,{kind:e.kind,face:e.face,life:.38});
@@ -59,24 +63,31 @@ export class Battle{
       let nearest=this.gems[0];for(const g of this.gems)if(distance(g,first)<distance(nearest,first))nearest=g;
       nearest.value+=first.value;
     }
+    rosterDeath(this,e);
   }
   activateDivineShield(rank){
     const {duration,cooldown}=divineShieldStats(rank);
     this.divine={left:duration,burst:rank>=5};
     this.divineIn=cooldown;this.sounds.add('cast');
   }
-  hurtPlayer(amount,kind,attack){
+  hurtPlayer(amount,kind,attack,attacker){
     if(this.invincible>0||this.divine||this.mode!=='playing')return;
     const p=this.player;
+    if(attacker?.weakenedUntil>this.t||this.form||this.ranks.evasion)amount=rosterDamageTaken(this,amount,attacker,attack);
+    const frostRank=this.ranks.frostArmor||0;
+    if(frostRank)amount*=1-frostArmorStats(frostRank).reduction/100;
     if(this.ward){
-      const absorbed=Math.min(amount,this.ward.hp);
-      this.ward.hp-=absorbed;amount-=absorbed;
-      if(this.ward.hp<=0)this.ward=null;
+      const shield=this.ward,absorbed=Math.min(amount,shield.hp);
+      shield.hp-=absorbed;amount-=absorbed;
+      if(shield.hp<=0){this.ward=null;breakManaShield(this,shield,attacker,absorbed);}
+      if(this.mode!=='playing')return;
     }
     if(amount<=0){this.invincible=.35;return;}
     const shieldRank=this.divineIn<=0?this.ranks.divineShield||0:0;
     if(amount>=p.hp&&shieldRank>=3){this.activateDivineShield(shieldRank);return;}
+    if(amount>=p.hp&&reincarnate(this))return;
     p.hp=Math.max(0,p.hp-amount);this.invincible=.8;this.sounds.add('hurt');
+    if(p.hp>0&&frostRank&&attacker&&attack==='近身攻击')frostArmorHit(this,attacker,frostRank);
     if(shieldRank&&p.hp>0&&p.hp<=p.maxHp/3)this.activateDivineShield(shieldRank);
     if(p.hp>0&&p.hp<=p.maxHp/2&&this.ranks.armor>=3&&this.armorIn<=0){
       p.hp=Math.min(p.maxHp,p.hp+15);this.armorIn=24;this.sounds.add('heal');
@@ -103,13 +114,36 @@ export class Battle{
   }
   cast(key,rank){
     const p=this.player,color=skills[key].color;
+    if(key==='sleep'){
+      const {range,duration,interval}=sleepStats(rank);
+      if(!putToSleep(this,p,range,duration,rank))return .10;
+      this.sounds.add('cast');
+      return interval;
+    }
+    if(key==='ensnare'){
+      const stats=ensnareStats(rank);
+      if(!ensnare(this,stats,rank))return .10;
+      this.sounds.add('cast');
+      return stats.interval;
+    }
     const stats=spellStats(key,rank,this.hero.signature,this.ranks.aura||0,this.level,this.ranks.trueshot||0);
+    const roster=rosterCasts[key];
+    if(roster&&untargetedRosterSpells.has(key)){
+      if(roster({b:this,stats,rank,color})===false)return .16;
+      this.sounds.add('cast');
+      return stats.interval;
+    }
     const range=stats.range;
     const targets=this.enemies.filter(e=>e.hp>0&&distance(e,p)<range).sort((a,b)=>distance(a,p)-distance(b,p));
     if(!targets.length)return .10;
     const bossTarget=key==='chain'&&rank>=5?targets.find(e=>beasts[e.kind].boss):null;
     const first=bossTarget??targets[0];
     p.face=first.x>=p.x?1:-1;
+    if(roster){
+      if(roster({b:this,stats,rank,color,first,targets})===false)return .16;
+      this.sounds.add('cast');
+      return stats.interval;
+    }
     const hit=e=>this.hurtEnemy(e,stats.damage,color);
     this.sounds.add('cast');
     if(key==='holy'||key==='storm'){
@@ -130,6 +164,8 @@ export class Battle{
       quake(this,first,stats,rank,color);
     }else if(key==='lightningShield'){
       lightningShield(this,stats,rank,color);
+    }else if(key==='decay'){
+      deathAndDecay(this,first,stats,rank,color);
     }else if(key==='nova'){
       const radius=stats.radius;
       this.effect('nova',first.x,first.y,{radius,color,life:.55});
@@ -184,16 +220,16 @@ export class Battle{
   }
   release(h){
     const e=this.enemies.find(v=>v.id===h.owner&&v.hp>0);
-    if(!e)return;
+    if(!e||e.sleep?.until>this.t||e.mutedUntil>this.t||e.stunnedUntil>this.t)return;
     if(h.type==='frost'){
       this.effect('nova',h.x,h.y,{radius:h.r,color:'#98daff',life:.55});
-      if(distance(this.player,h)<=h.r)this.hurtPlayer(Math.round(32*this.mission.pressure),e.kind,'霜冻新星');
+      if(distance(this.player,h)<=h.r)this.hurtPlayer(Math.round(32*this.mission.pressure),e.kind,'霜冻新星',e);
     }else if(h.type==='charge'){
       e.charge={remaining:h.r,angle:h.angle,speed:h.r/CHARGE_TIME,width:h.width};
       this.effect('ring',h.x,h.y,{radius:38,color:'#f68e77'});
     }else{
       for(const angle of h.angles)this.shots.push({x:h.x,y:h.y,dx:Math.cos(angle)*MISSILE_SPEED,dy:Math.sin(angle)*MISSILE_SPEED,
-        power:Math.round((h.type==='fan'?29:13)*this.mission.pressure),life:h.r/MISSILE_SPEED,width:h.width,kind:e.kind,color:h.type==='fan'?'#c9ef80':'#b99df8',enemy:true});
+        power:Math.round((h.type==='fan'?29:13)*this.mission.pressure),life:h.r/MISSILE_SPEED,width:h.width,kind:e.kind,color:h.type==='fan'?'#c9ef80':'#b99df8',enemy:true,attacker:e});
     }
   }
   tick(dt,input={x:0,y:0}){
@@ -204,10 +240,14 @@ export class Battle{
     this.armorIn=Math.max(0,this.armorIn-dt);this.auraIn=Math.max(0,this.auraIn-dt);
     this.divineIn=Math.max(0,this.divineIn-dt);
     if(this.ward&&(this.ward.left-=dt)<=0)this.ward=null;
+    if(this.form&&(this.form.left-=dt)<=0)this.form=null;
+    while(this.corpses[0]?.until<=this.t)this.corpses.shift();
     for(const e of this.enemies){e.prevX=e.x;e.prevY=e.y;}
     for(const s of this.shots){s.prevX=s.x;s.prevY=s.y;}
     const length=Math.hypot(input.x,input.y);p.moving=length>.02;
-    if(p.moving){const factor=this.hero.speed*dt/Math.max(1,length);p.x+=input.x*factor;p.y+=input.y*factor;
+    const endurance=this.ranks.endurance||0;
+    const speedBonus=endurance?skills.endurance.stats(endurance).value*(endurance>=5&&p.hp<p.maxHp/2?2:1)/100:0;
+    if(p.moving){const factor=this.hero.speed*(1+speedBonus)*dt/Math.max(1,length);p.x+=input.x*factor;p.y+=input.y*factor;
       if(Math.abs(input.x)>.08)p.face=Math.sign(input.x);settle(p,HERO_RADIUS,this.props);}
     if(this.divine&&(this.divine.left-=dt)<=0){
       const {burst}=this.divine;this.divine=null;
@@ -237,18 +277,20 @@ export class Battle{
     }
     for(const [key,rank] of Object.entries(this.ranks)){
       if(skills[key].passive)continue;
-      this.cooldowns[key]=(this.cooldowns[key]||0)-dt;
+      this.cooldowns[key]=(this.cooldowns[key]||0)-dt*(endurance>=3?1+endurance*.022:1);
       if(this.cooldowns[key]<=0)this.cooldowns[key]=this.cast(key,rank);
       if(this.mode!=='playing')return;
     }
     tickGround(this,dt);
+    if(this.mode!=='playing')return;
+    tickAllies(this,dt);
     if(this.mode!=='playing')return;
     const grid=new Map();
     const busyOwners=new Set(this.hazards.map(h=>h.owner));
     for(const e of this.enemies){
       if(e.hp<=0)continue;
       const s=beasts[e.kind],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
-      e.flash=Math.max(0,e.flash-dt);e.slow=Math.max(0,e.slow-dt);e.cast-=dt;
+      e.flash=Math.max(0,e.flash-dt);e.slow=Math.max(0,e.slow-dt);
       e.root=Math.max(0,(e.root||0)-dt);e.exposed=Math.max(0,(e.exposed||0)-dt);
       if(e.burnLeft>0){
         e.burnLeft-=dt;e.burnNext-=dt;
@@ -258,21 +300,24 @@ export class Battle{
           if(e.hp<=0)continue;
         }
       }
+      if(e.sleep?.until>this.t||e.stunnedUntil>this.t)continue;
+      e.cast-=dt;
       const busy=busyOwners.has(e.id);
       const charging=Boolean(e.charge);
+      const snared=e.net?.until>this.t;
       if(charging){
         const c=e.charge, from={x:e.x,y:e.y};
         const step=Math.min(c.remaining,c.speed*dt);
         e.x+=Math.cos(c.angle)*step;e.y+=Math.sin(c.angle)*step;c.remaining-=step;
-        if(distanceToSegment(p,from,e)<=c.width)this.hurtPlayer(Math.round(36*this.mission.pressure),e.kind,'死亡冲锋');
+        if(distanceToSegment(p,from,e)<=c.width)this.hurtPlayer(Math.round(36*this.mission.pressure),e.kind,'死亡冲锋',e);
         if(c.remaining<=0)e.charge=null;
-      }else if(!busy&&e.root<=0){
+      }else if(!busy&&!snared&&e.root<=0){
         const stride=s.speed*(e.slow?.52:1)*(1+progress*.2)*dt;
         const approach=s.range&&d<s.range?(d<s.range*.65?-.55:0):1;
         advanceEnemy(e,dx/d*stride*approach,dy/d*stride*approach,s.radius,this.props);e.face=dx>=0?1:-1;
       }
       const gx=Math.floor(e.x/35),gy=Math.floor(e.y/35);
-      if(!busy&&!charging)for(let ix=gx-1;ix<=gx+1;ix++)for(let iy=gy-1;iy<=gy+1;iy++){
+      if(!busy&&!charging&&!snared)for(let ix=gx-1;ix<=gx+1;ix++)for(let iy=gy-1;iy<=gy+1;iy++){
         const group=grid.get(ix+','+iy);if(!group)continue;
         for(const o of group){
           const x=e.x-o.x,y=e.y-o.y,sep=Math.hypot(x,y)||.1,overlap=(s.radius+beasts[o.kind].radius)*.72-sep;
@@ -281,8 +326,8 @@ export class Battle{
       }
       const cell=gx+','+gy;if(!grid.has(cell))grid.set(cell,[]);grid.get(cell).push(e);
       settle(e,s.radius,this.props);
-      if(!busy&&!charging&&(s.boss||s.range)&&distance(e,p)<(s.boss?260:230)&&e.cast<=0)this.planAttack(e);
-      if(!charging&&distance(e,p)<s.radius+HERO_RADIUS)this.hurtPlayer(Math.ceil(s.hit*(1+progress*.4)*this.mission.pressure),e.kind,'近身攻击');
+      if(!busy&&!charging&&!(e.mutedUntil>this.t)&&(s.boss||s.range)&&distance(e,p)<(s.boss?260:230)&&e.cast<=0)this.planAttack(e);
+      if(!charging&&distance(e,p)<s.radius+HERO_RADIUS)this.hurtPlayer(Math.ceil(s.hit*(1+progress*.4)*this.mission.pressure),e.kind,'近身攻击',e);
       if(this.mode!=='playing')return;
     }
     if(this.mode!=='playing')return;
@@ -293,13 +338,14 @@ export class Battle{
       shot.x+=shot.dx*travelTime;shot.y+=shot.dy*travelTime;shot.life-=dt;
       if(shot.enemy){
         if(distanceToSegment(p,from,shot)<=shot.width){
-          this.hurtPlayer(shot.power,shot.kind,shot.kind==='dreadlord'?'腐臭蜂群':'暗影弹');shot.life=0;
+          this.hurtPlayer(shot.power,shot.kind,shot.kind==='dreadlord'?'腐臭蜂群':'暗影弹',shot.attacker);shot.life=0;
         }
       }
       else for(const e of this.enemies){
         if(e.hp<=0||shot.seen.has(e.id)||distanceToSegment(e,from,shot)>beasts[e.kind].radius+(shot.width??7))continue;
         shot.seen.add(e.id);
-        if(shot.visual==='swarm'){
+        if(shot.rosterShot)rosterShotHit(this,shot,e);
+        else if(shot.visual==='swarm'){
           if(shot.slow)e.slow=Math.max(e.slow,shot.slow);
           if(shot.cast.heal){
             const heal=Math.min(shot.cast.heal,p.maxHp-p.hp);

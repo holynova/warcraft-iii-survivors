@@ -1,7 +1,7 @@
 import {openRecords} from './records.js';
 import {evolutionText,skillDetail,upgradeDescription} from './skills.js';
 import {Battle} from './simulation.js';
-import {heroes,missions,beasts,skills,clockText,MAX_RANK,NEUTRAL_CHANCE,neutralSkills} from './content.js';
+import {factions,heroes,missions,beasts,skills,clockText,MAX_RANK,NEUTRAL_CHANCE,neutralSkills} from './content.js';
 import {FieldView,loadArt,artPath,battleAssets} from './view.js';
 
 const $=s=>document.querySelector(s);
@@ -15,7 +15,10 @@ const paths={
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>';
 const img=(src,alt='')=>'<img src="'+src+'" alt="'+alt+'">';
 const image=(key,alt='')=>img(artPath(key),alt);
-const skillIcon=key=>skills[key].icon?image(skills[key].icon):'<i class="neutral-skill-icon" aria-hidden="true">ϟ</i>';
+const skillIcon=key=>{
+  const {icon:art,glyph,color}=skills[key];
+  return art?image(art):'<i class="skill-glyph" aria-hidden="true" style="color:'+color+'">'+glyph+'</i>';
+};
 const heroIcon=h=>artPath(h.id+'-icon');
 let browserStorage;
 try{browserStorage=window.localStorage;}catch{}
@@ -56,8 +59,9 @@ function lobby(){
   $('#mission-name').textContent=m.name;$('#mission-en').textContent=m.en;$('#mission-text').textContent=m.tagline;
   $('#mission-info').innerHTML='<span>'+icon('time')+m.duration/60+' 分钟后首领现身</span><span>'+icon('skull')+beasts[m.boss].name+'</span>';
   $('#missions').innerHTML=missions.map((x,i)=>'<button class="mission-card '+(x===m?'active':'')+'" aria-pressed="'+(x===m)+'" data-mission="'+i+'">'+image(x.map)+'<span><em>Chapter '+x.numeral+'</em><b>'+x.name+'</b></span></button>').join('');
-  $('#heroes').innerHTML=heroes.map((x,i)=>'<button class="choice '+(x===h?'active':'')+'" aria-pressed="'+(x===h)+'" data-hero="'+i+'">'+img(heroIcon(x))+'<span><b>'+x.name+'</b><em>'+x.role+'</em></span><span class="mark" aria-hidden="true"></span></button>').join('');
-  $('#loadout').innerHTML='<div class="load-skill">'+image(s.icon)+'<div><small>初始技能</small><b>'+s.name+'</b></div></div><p>'+h.description+'</p>';
+  $('#factions').innerHTML=factions.map((f,i)=>'<button type="button" aria-label="'+f+'" aria-pressed="'+(f===h.faction)+'" data-faction="'+i+'">'+['人类','兽人','暗夜','亡灵','中立'][i]+'</button>').join('');
+  $('#heroes').innerHTML=heroes.filter(x=>x.faction===h.faction).map(x=>'<button class="choice '+(x===h?'active':'')+'" aria-pressed="'+(x===h)+'" data-hero="'+x.id+'">'+img(heroIcon(x))+'<span><b>'+x.name+'</b><em>'+x.role+'</em></span><span class="mark" aria-hidden="true"></span></button>').join('');
+  $('#loadout').innerHTML='<div class="load-skill">'+skillIcon(h.signature)+'<div><small>初始技能</small><b>'+s.name+'</b></div></div><p>'+h.description+'</p>';
   $('#personal-pool').textContent='专属技能 · '+h.pool.map(key=>skills[key].name).join('、');
 }
 function selectTab(tab){
@@ -83,11 +87,18 @@ function selectTab(tab){
 }
 $('#camp').addEventListener('click',e=>{
   const el=e.target.closest('button');if(!el)return;
-  if(el.dataset.hero!==undefined||el.dataset.mission!==undefined){
-    if(el.dataset.hero!==undefined)hero=heroes[Number(el.dataset.hero)];else mission=missions[Number(el.dataset.mission)];
-    const selector=el.dataset.hero!==undefined?'[data-hero="'+el.dataset.hero+'"]':'[data-mission="'+el.dataset.mission+'"]';
-    if(el.dataset.hero!==undefined)records.setPreference('hero',hero.id);else records.setPreference('mission',mission.id);wakeAudio();sound('click');lobby();$(selector).focus({preventScroll:true});
-  }else if(el.dataset.tab)selectTab(el.dataset.tab);
+  if(el.dataset.tab){selectTab(el.dataset.tab);return;}
+  const control=['hero','faction','mission'].find(key=>el.dataset[key]!==undefined);
+  if(!control)return;
+  const value=el.dataset[control];
+  if(control==='mission'){
+    mission=missions[Number(value)];records.setPreference('mission',mission.id);
+  }else{
+    if(control==='hero')hero=heroes.find(h=>h.id===value);
+    else if(hero.faction!==factions[Number(value)])hero=heroes.find(h=>h.faction===factions[Number(value)]);
+    records.setPreference('hero',hero.id);
+  }
+  wakeAudio();sound('click');lobby();$('[data-'+control+'="'+value+'"]').focus({preventScroll:true});
 });
 function clearInput(){keys.clear();if(drag&&arena.hasPointerCapture(drag.id))arena.releasePointerCapture(drag.id);drag=null;stick={x:0,y:0};$('#joystick').hidden=true;}
 function closeModal(){

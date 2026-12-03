@@ -1,6 +1,8 @@
 import {spellSheet,drawAuras,drawMissile,drawCast} from './spell-effects.js';
 import {atlas} from './atlas.js';
 import {beasts,skills,world,spring} from './content.js';
+import {nextPulseRadius} from './talents.js';
+import {summonAssets} from './hero-spells.js';
 
 export const art={};
 export const artPath=k=>window.WC3_ART?.[k]??('assets/'+k+'.webp');
@@ -12,11 +14,20 @@ export function loadArt(keys){
   })));
 }
 const treeKey={march:'autumn-tree',grove:'forest-tree',frost:'snow-tree'};
-export const battleAssets=(hero,mission)=>[spellSheet,hero.id,...mission.units,mission.boss,mission.id,treeKey[mission.id],'fountain','farm','tower','waygate','ancient','stone'];
+const summonHeight={infernal:78,doomguard:72,owl:40};
+export const battleAssets=(hero,mission)=>[spellSheet,hero.id,...(summonAssets[hero.id]||[]),...mission.units,mission.boss,mission.id,treeKey[mission.id],'fountain','farm','tower','waygate','ancient','stone'];
 const TAU=Math.PI*2;
 function ellipse(ctx,x,y,rx,ry,fill,stroke){
   ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,TAU);
   if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
+}
+function drawNet(c,x,y){
+  c.save();c.translate(x,y);
+  c.beginPath();c.moveTo(-18,0);c.lineTo(0,-17);c.lineTo(18,0);c.lineTo(0,8);c.closePath();
+  c.fillStyle='#30251870';c.fill();
+  c.moveTo(-9,-8.5);c.lineTo(9,4);c.moveTo(-9,4);c.lineTo(9,-8.5);
+  c.moveTo(-18,0);c.lineTo(18,0);
+  c.lineWidth=1.4;c.strokeStyle=skills.ensnare.color;c.stroke();c.restore();
 }
 function trees(id){
   let seed=7941+id.length;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -106,10 +117,11 @@ export class FieldView{
       c.fillStyle='#4cb1bb';c.fill();c.strokeStyle='#c5fff4';c.lineWidth=1;c.stroke();
     }
     for(const zone of b.zones){
-      const x=zone.follow?px:zone.x,y=zone.follow?py:zone.y;
-      if(!visible(x,y,zone.radius))continue;
+      if(!zone.visual)continue;
+      const x=zone.follow?px:zone.x,y=zone.follow?py:zone.y,radius=nextPulseRadius(zone);
+      if(!visible(x,y,radius))continue;
       c.lineWidth=1.5;
-      ellipse(c,x,y,zone.radius,zone.radius,zone.color+'23',zone.color+'65');
+      ellipse(c,x,y,radius,radius,zone.color+'23',zone.color+'65');
     }
     for(const h of b.hazards)if(visible(h.x,h.y,h.r+30))this.warning(h);
     const chief=b.boss;
@@ -121,13 +133,28 @@ export class FieldView{
       c.save();c.globalAlpha=f.left/f.life*.68;c.translate(f.x,f.y);c.rotate((1-f.left/f.life)*.85*f.face);
       this.sprite(f.kind,0,0,beasts[f.kind].size,f.face,b.t);c.restore();
     }
+    if(b.ranks.resurrection)for(const corpse of b.corpses){
+      if(corpse.kind!=='footman'||!visible(corpse.x,corpse.y))continue;
+      c.save();c.globalAlpha=.62;c.translate(corpse.x,corpse.y);c.rotate(-Math.PI*.45);
+      this.sprite('footman',0,0,44,1,0);c.restore();
+    }
     const layer=[];
     for(const tile of this.scenery)if(visible(tile.data.x,tile.y,tile.type==='prop'?160:110))layer.push(tile);
+    for(const ally of b.allies)if(visible(ally.x,ally.y))layer.push({y:between(ally.prevY,ally.y,alpha),type:'ally',data:ally});
     for(const e of b.enemies){
       if(e.hp>0&&visible(e.x,e.y))layer.push({y:between(e.prevY,e.y,alpha),type:'enemy',data:e});
     }
     layer.push({y:py,type:'hero',data:p});layer.sort((a,b)=>a.y-b.y);
     for(const tile of layer){
+      if(tile.type==='ally'){
+        const a=tile.data,x=between(a.prevX,a.x,alpha),y=tile.y;
+        c.lineWidth=1.3;ellipse(c,x,y,17,7,'#18231a77',a.color+'ab');
+        if(a.key)this.sprite(a.key,x,y-(a.key==='owl'?13:0),summonHeight[a.key]||52,a.face,time,5);
+        else{
+          glow(c,x,y-16,22,a.color+'a0');ellipse(c,x,y-18,8,11,a.color,'#ffe4ae');
+        }
+        continue;
+      }
       const {type,data:a,y}=tile;
       const hero=type==='hero',enemy=type==='enemy',unit=hero||enemy;
       const x=unit?between(a.prevX,a.x,alpha):a.x;
@@ -148,14 +175,27 @@ export class FieldView{
         c.lineWidth=1.9;ellipse(c,x,y,23,10,'#b5e98423','#c6f08b');
         const protection=b.divine?skills.divineShield:b.ward;
         if(protection)ellipse(c,x,y-28,27,36,protection.color+'30',protection.color);
+        else if(b.ranks.frostArmor)ellipse(c,x,y-27,26,33,'#98daff18','#98daff99');
+        if(b.form)ellipse(c,x,y-32,31,39,b.form.color+'24',b.form.color+'bf');
       }
       if(boss){c.lineWidth=1.5;ellipse(c,x,y,32,12,'#db4c3a25','#ee8d74');}
       c.save();
       if(!unit&&y>py&&Math.abs(x-px)<height*.46&&y-py<height)c.globalAlpha=.45;
       if(hero&&b.invincible>0&&Math.floor(b.invincible*16)%2===1)c.globalAlpha=.58;
       const bottom=building?y+a.r*.36+(1-buildingBase[key])*height:y;
-      this.sprite(key,x,bottom,height,unit?a.face:(a.flip?-1:1),time,hero?(p.moving?1:0):enemy?(a.id%37)+1:0);
+      const asleep=enemy&&a.sleep?.until>b.t;
+      const stunned=enemy&&a.stunnedUntil>b.t;
+      this.sprite(key,x,bottom,hero&&b.form?height*1.14:height,unit?a.face:(a.flip?-1:1),asleep||stunned?0:time,hero?(p.moving?1:0):enemy&&!asleep&&!stunned?(a.id%37)+1:0);
       c.restore();
+      if(enemy&&a.net?.until>b.t)drawNet(c,x,y-8);
+      if(asleep){
+        c.font='bold 15px system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#211c2c';c.fillStyle=skills.sleep.color;
+        c.strokeText('眠',x,y-height-13);c.fillText('眠',x,y-height-13);
+      }
+      if(!asleep&&(stunned||(enemy&&a.mutedUntil>b.t))){
+        c.lineWidth=1.4;
+        ellipse(c,x,y-height-14,7,2.8,null,stunned?'#fbdc9c':'#d2adf7');
+      }
       if(enemy&&a.flash>.045){c.globalAlpha=a.flash/.11*.75;glow(c,x,y-height*.44,16,'#fff8cd');c.globalAlpha=1;}
       if(unit&&(hero||boss||a.hp<a.maxHp)){
         const bw=hero?39:boss?66:26,by=y-height-7;
@@ -171,6 +211,15 @@ export class FieldView{
       if(!visible(shot.x,shot.y))continue;
       const x=between(shot.prevX,shot.x,alpha),y=between(shot.prevY,shot.y,alpha);
       if(shot.enemy)ellipse(c,x,y,5,3,'#352325b5','#eabf8f');
+      if(shot.rosterShot){
+        c.save();c.translate(x,y-17);c.rotate(Math.atan2(shot.dy,shot.dx));
+        if(shot.rosterShot==='shockwave'){
+          c.lineWidth=3;c.beginPath();c.ellipse(-6,0,20,19,0,-Math.PI*.52,Math.PI*.52);c.strokeStyle=shot.color;c.stroke();
+        }else{
+          c.lineWidth=3;c.strokeStyle=shot.color;c.beginPath();c.moveTo(-24,0);c.lineTo(5,0);c.lineTo(-1,-4);c.moveTo(5,0);c.lineTo(-1,4);c.stroke();
+        }
+        c.restore();continue;
+      }
       const missile=shot.visual||(shot.enemy?(shot.kind==='dreadlord'?'swarm':null):'arrow');
       if(missile){
         drawMissile(c,art[spellSheet],missile,shot,time,x,y);continue;

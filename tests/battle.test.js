@@ -7,7 +7,8 @@ const seeded=n=>()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
 
 test('draft freezes combat, applies one choice and resumes',()=>{
   const b=new Battle(heroes[0],missions[0],()=>.5);b.xp=b.need;b.tick(.02);assert.equal(b.mode,'upgrade');
-  assert.equal(new Set(b.choices).size,b.hero.pool.length);const t=b.t;b.tick(.05);assert.equal(b.t,t);
+  assert.equal(new Set(b.choices).size,3);assert.ok(b.choices.every(skill=>b.hero.pool.includes(skill)));
+  const t=b.t;b.tick(.05);assert.equal(b.t,t);
   const skill=b.choices[0],rank=b.ranks[skill]||0;b.choose(0);assert.equal(b.mode,'playing');assert.equal(b.ranks[skill],rank+1);
   b.choose(0);assert.equal(b.ranks[skill],rank+1);
 });
@@ -33,7 +34,7 @@ function steer(b){
   const shots=b.shots.filter(s=>s.enemy&&distance(p.x,p.y,s)<145);
   const gems=b.gems.filter(g=>!g.attracted&&distance(p.x,p.y,g)<360);
   const heal=b.springIn===0&&p.hp<p.maxHp-23;
-  const preferredRange={holy:112,chain:239,arrow:194,nova:206,swarm:278}[b.hero.signature];
+  const preferredRange=b.hero.range;
   let best=-Infinity,movement={x:0,y:0};
   for(const [dx,dy] of directions){
     const x=p.x+dx*51,y=p.y+dy*51,point={x,y};
@@ -80,7 +81,8 @@ for(const [i,m] of missions.entries())for(const hero of heroes){
     let movement;
     for(let tick=0;tick<(m.duration+120)*30&&['playing','upgrade'].includes(b.mode);tick++){
       if(b.mode==='upgrade'){
-        const score=k=>k==='armor'&&b.player.hp<b.player.maxHp-24?70:k===hero.signature?50:30;
+        const score=k=>k==='armor'&&b.player.hp<b.player.maxHp-24?70:k===hero.signature?50:
+          hero.signature==='holy'&&k==='lightningShield'?40:30;
         const choice=[...b.choices].sort((a,c)=>score(c)-score(a))[0];
         b.choose(b.choices.indexOf(choice));
       }else{

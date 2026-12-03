@@ -1,20 +1,85 @@
 import {fanAngles} from './attacks.js';
-import {beasts} from './content.js';
+import {beasts,skills} from './content.js';
+import {frostArmorStats,sleepStats} from './skills.js';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
-export function areaHit(b,origin,radius,damage,color,onHit){
+export function frostArmorHit(b,attacker,rank){
+  const {slow}=frostArmorStats(rank);
+  attacker.slow=Math.max(attacker.slow,slow);
+  if(rank>=3&&!beasts[attacker.kind].boss)attacker.root=Math.max(attacker.root||0,.55);
+  if(rank<5||b.t<b.frostArmorReadyAt)return;
+  b.frostArmorReadyAt=b.t+4;
+  const radius=89,color=skills.frostArmor.color;
+  b.effect('nova',b.player.x,b.player.y,{radius,color,life:.55});
+  for(const enemy of b.enemies){
+    if(enemy.hp>0&&distance(enemy,b.player)<radius)enemy.slow=Math.max(enemy.slow,slow);
+  }
+}
+
+export function putToSleep(b,origin,range,duration,rank){
+  let nearest=range,target;
+  for(const enemy of b.enemies){
+    if(enemy===origin||enemy.hp<=0||beasts[enemy.kind].boss||enemy.sleep?.until>b.t)continue;
+    const gap=distance(enemy,origin);
+    if(gap>=nearest)continue;
+    nearest=gap;target=enemy;
+  }
+  if(!target)return false;
+  target.sleep={until:b.t+duration,rank};
+  b.hazards=b.hazards.filter(hazard=>hazard.owner!==target.id);
+  b.effect('ring',target.x,target.y,{radius:35,color:skills.sleep.color,round:true});
+  return true;
+}
+
+export function wakeEnemy(b,enemy){
+  const {rank}=enemy.sleep;
+  enemy.sleep=null;
+  if(enemy.hp<=0)return;
+  if(rank>=3)enemy.slow=Math.max(enemy.slow,1.15);
+  if(rank>=5)putToSleep(b,enemy,96,sleepStats(rank).duration/2,3);
+}
+
+export function ensnare(b,stats,rank){
+  const eligible=enemy=>enemy.hp>0&&!beasts[enemy.kind].boss&&!(enemy.net?.until>b.t);
+  let nearest=stats.range,target;
+  for(const enemy of b.enemies){
+    if(!eligible(enemy))continue;
+    const gap=distance(enemy,b.player);
+    if(gap>=nearest)continue;
+    nearest=gap;target=enemy;
+  }
+  if(!target)return false;
+  const targets=[target];
+  const spread=82;
+  if(rank>=5){
+    const nearby=b.enemies.filter(enemy=>enemy!==target&&eligible(enemy)&&distance(enemy,target)<spread);
+    nearby.sort((a,c)=>distance(a,target)-distance(c,target));
+    targets.push(...nearby.slice(0,2));
+  }
+  for(const enemy of targets)enemy.net={until:b.t+stats.duration,exposes:rank>=3};
+  b.effect('ring',target.x,target.y,{radius:rank>=5?spread:30,color:skills.ensnare.color,round:true});
+  return true;
+}
+
+export function areaHit(b,origin,radius,damage,color,onHit,multiplier=1){
   for(const enemy of b.enemies){
     if(enemy.hp<=0||distance(enemy,origin)>=radius)continue;
-    b.hurtEnemy(enemy,damage,color);
+    const base=typeof damage==='function'?damage(enemy):damage;
+    if(base>0)b.hurtEnemy(enemy,base*multiplier,color);
+    if(b.mode!=='playing')return;
     if(enemy.hp>0)onHit?.(enemy);
   }
 }
 
 export function ground(b,origin,radius,damage,color,{pulses=1,interval=.42,slow=false,effect='ring',
-  follow=false,onHit,onPulse,finalMultiplier=1}={}){
+  follow=false,onHit,onPulse,finalMultiplier=1,finalRadiusMultiplier=1,visual=true}={}){
   b.zones.push({x:origin.x,y:origin.y,radius,damage,color,slow,effect,pulses,next:interval,interval,
-    follow,onHit,onPulse,finalMultiplier});
+    follow,onHit,onPulse,finalMultiplier,finalRadiusMultiplier,visual});
+}
+
+export function nextPulseRadius(zone){
+  return zone.pulses===1?zone.radius*zone.finalRadiusMultiplier:zone.radius;
 }
 
 export function tickGround(b,dt){
@@ -23,18 +88,29 @@ export function tickGround(b,dt){
     zone.next-=dt;
     if(zone.next>0)continue;
     zone.next+=zone.interval;
+    const radius=nextPulseRadius(zone);
     zone.pulses--;
-    const damage=zone.pulses===0?zone.damage*zone.finalMultiplier:zone.damage;
-    b.effect(zone.effect,zone.x,zone.y,{radius:zone.radius,color:zone.color,life:zone.effect==='nova'?.55:.34,round:true});
-    areaHit(b,zone,zone.radius,damage,zone.color,e=>{
+    const multiplier=zone.pulses===0?zone.finalMultiplier:1;
+    if(zone.visual)b.effect(zone.effect,zone.x,zone.y,{radius,color:zone.color,life:zone.effect==='nova'?.55:.34,round:true});
+    if(zone.damage||zone.slow||zone.onHit)areaHit(b,zone,radius,zone.damage,zone.color,e=>{
       if(zone.slow)e.slow=Math.max(e.slow,.85);
       zone.onHit?.(e,zone);
-    });
+    },multiplier);
     if(b.mode!=='playing')return;
     zone.onPulse?.(zone);
     if(b.mode!=='playing')return;
   }
   b.zones=b.zones.filter(zone=>zone.pulses>0);
+}
+
+export function deathAndDecay(b,target,stats,rank,color){
+  const decayDamage=enemy=>{
+    const base=enemy.maxHp*stats.maxHpPercent/100;
+    // The cap applies before damage modifiers such as exposure.
+    return beasts[enemy.kind].boss?Math.min(base,stats.damage):base;
+  };
+  ground(b,target,stats.radius,decayDamage,color,{pulses:5,interval:.6,
+    slow:rank>=3,finalRadiusMultiplier:rank>=5?1.45:1});
 }
 
 export function quake(b,target,stats,rank,color){
